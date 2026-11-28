@@ -22,7 +22,7 @@
 // Copyright (C) 2018, 2019, 2025, 2026 Stefan Brüns <stefan.bruens@rwth-aachen.de>
 // Copyright (C) 2018 Adam Reichold <adam.reichold@t-online.de>
 // Copyright (C) 2019, 2020 Oliver Sander <oliver.sander@tu-dresden.de>
-// Copyright (C) 2019 Marek Kasik <mkasik@redhat.com>
+// Copyright (C) 2019, 2026 Marek Kasik <mkasik@redhat.com>
 // Copyright (C) 2020 Tobias Deiminger <haxtibal@posteo.de>
 // Copyright (C) 2021, 2024 Even Rouault <even.rouault@spatialys.com>
 // Copyright (C) 2026 Taufeeque Sifat <entity069@protonmail.com>
@@ -3160,8 +3160,15 @@ void Splash::scaleMaskYdownXdown(SplashImageMaskSource src, void *srcData, int s
 
         // init x scale Bresenham
         xt = 0;
-        d0 = (255 << 23) / (yStep * xp);
-        d1 = (255 << 23) / (yStep * (xp + 1));
+        int denom0, denom1;
+        if (checkedMultiply(yStep, xp, &denom0) || denom0 == 0 || checkedMultiply(yStep, xp + 1, &denom1) || denom1 == 0) [[unlikely]] {
+            error(errInternal, -1, "Integer overflow in Splash::scaleMaskYdownXdown");
+            gfree(pixBuf);
+            gfree(lineBuf);
+            return;
+        }
+        d0 = (255 << 23) / denom0;
+        d1 = (255 << 23) / denom1;
 
         xx = 0;
         for (x = 0; x < scaledWidth; ++x) {
@@ -4095,8 +4102,17 @@ bool Splash::scaleImageYdownXdown(SplashImageSource src, void *srcData, SplashCo
 
         // init x scale Bresenham
         xt = 0;
-        d0 = (1 << 23) / (yStep * xp);
-        d1 = (1 << 23) / (yStep * (xp + 1));
+        int denom0, denom1;
+        if (checkedMultiply(yStep, xp, &denom0) || denom0 == 0 || checkedMultiply(yStep, xp + 1, &denom1) || denom1 == 0) [[unlikely]] {
+            error(errInternal, -1, "Integer overflow in Splash::scaleImageYdownXdown");
+            gfree(alphaPixBuf);
+            gfree(alphaLineBuf);
+            gfree(pixBuf);
+            gfree(lineBuf);
+            return false;
+        }
+        d0 = (1 << 23) / denom0;
+        d1 = (1 << 23) / denom1;
 
         xx = xxa = 0;
         for (x = 0; x < scaledWidth; ++x) {
