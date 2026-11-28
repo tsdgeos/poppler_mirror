@@ -58,6 +58,7 @@
 #include <climits>
 #include <cstring>
 #include <cmath>
+#include <limits>
 #include <vector>
 #include "Stream.h"
 #include "GlobalParams.h"
@@ -2418,6 +2419,10 @@ void SplashOutputDev::type3D1(GfxState *state, double /*wx*/, double /*wy*/, dou
     }
 
     t3Font = t3GlyphStack->cache;
+
+    if (t3Font->glyphX == std::numeric_limits<int>::min() || t3Font->glyphY == std::numeric_limits<int>::min()) {
+        return;
+    }
 
     // check for a valid bbox
     state->transform(0, 0, &xt, &yt);
