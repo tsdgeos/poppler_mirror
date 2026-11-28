@@ -1105,9 +1105,9 @@ public:
     T3FontCache &operator=(const T3FontCache &) = delete;
     bool matches(const Ref *idA, double m11A, double m12A, double m21A, double m22A) const { return fontID == *idA && m11 == m11A && m12 == m12A && m21 == m21A && m22 == m22A; }
 
-    Ref fontID; // PDF font ID
-    double m11, m12, m21, m22; // transform matrix
-    int glyphX, glyphY; // pixel offset of glyph bitmaps
+    const Ref fontID; // PDF font ID
+    const double m11, m12, m21, m22; // transform matrix
+    const int glyphX, glyphY; // pixel offset of glyph bitmaps
     int glyphW, glyphH; // size of glyph bitmaps, in pixels
     bool validBBox; // false if the bbox was [0 0 0 0]
     int glyphSize; // size of glyph bitmaps, in bytes
@@ -1118,15 +1118,8 @@ public:
 };
 
 T3FontCache::T3FontCache(const Ref *fontIDA, double m11A, double m12A, double m21A, double m22A, int glyphXA, int glyphYA, int glyphWA, int glyphHA, bool validBBoxA, bool aa)
+    : fontID(*fontIDA), m11(m11A), m12(m12A), m21(m21A), m22(m22A), glyphX(glyphXA), glyphY(glyphYA)
 {
-
-    fontID = *fontIDA;
-    m11 = m11A;
-    m12 = m12A;
-    m21 = m21A;
-    m22 = m22A;
-    glyphX = glyphXA;
-    glyphY = glyphYA;
     glyphW = glyphWA;
     glyphH = glyphHA;
     validBBox = validBBoxA;
