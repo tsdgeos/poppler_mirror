@@ -90,6 +90,14 @@ static inline unsigned char clip255(int x)
     return x < 0 ? 0 : x > 255 ? 255 : x;
 }
 
+static bool isTriangleDegenerateOrCalculationOverflow(const int x[3], const int y[3])
+{
+    int x02diff, y12diff, x12diff, y02diff;
+    int x02diffY12diff, x12diffY02diff;
+    return checkedSubtraction(x[0], x[2], &x02diff) || checkedSubtraction(y[1], y[2], &y12diff) || checkedSubtraction(x[1], x[2], &x12diff) || checkedSubtraction(y[0], y[2], &y02diff) || checkedMultiply(x02diff, y12diff, &x02diffY12diff)
+            || checkedMultiply(x12diff, y02diff, &x12diffY02diff) || x02diffY12diff == x12diffY02diff;
+}
+
 template<typename T>
 inline void Guswap(T &a, T &b)
 {
@@ -5496,36 +5504,8 @@ bool Splash::gouraudTriangleShadedFill(SplashGouraudColor *shading)
 
             // this here is det( T ) == 0
             // where T is the matrix to map to barycentric coordinates.
-            {
-                int x02diff;
-                if (checkedSubtraction(x[0], x[2], &x02diff)) {
-                    continue;
-                }
-                int y12diff;
-                if (checkedSubtraction(y[1], y[2], &y12diff)) {
-                    continue;
-                }
-                int x12diff;
-                if (checkedSubtraction(x[1], x[2], &x12diff)) {
-                    continue;
-                }
-                int y02diff;
-                if (checkedSubtraction(y[0], y[2], &y02diff)) {
-                    continue;
-                }
-
-                int x02diffY12diff;
-                if (checkedMultiply(x02diff, y12diff, &x02diffY12diff)) {
-                    continue;
-                }
-                int x12diffY02diff;
-                if (checkedMultiply(x12diff, y02diff, &x12diffY02diff)) {
-                    continue;
-                }
-
-                if (x02diffY12diff - x12diffY02diff == 0) {
-                    continue; // degenerate triangle.
-                }
+            if (isTriangleDegenerateOrCalculationOverflow(x, y)) {
+                continue;
             }
 
             // this here initialises the scanline generation.
@@ -5718,8 +5698,8 @@ bool Splash::gouraudTriangleShadedFill(SplashGouraudColor *shading)
 
             // this here is det( T ) == 0
             // where T is the matrix to map to barycentric coordinates.
-            if ((x[0] - x[2]) * (y[1] - y[2]) - (x[1] - x[2]) * (y[0] - y[2]) == 0) {
-                continue; // degenerate triangle.
+            if (isTriangleDegenerateOrCalculationOverflow(x, y)) {
+                continue;
             }
 
             // this here initialises the scanline generation.
