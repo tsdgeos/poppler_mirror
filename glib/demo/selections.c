@@ -555,9 +555,6 @@ GtkWidget *pgd_selections_properties_selector_create(PgdSelectionsDemo *demo)
     gtk_widget_show(demo->opacity_range);
     g_object_bind_property(demo->transparent_button, "active", demo->opacity_range, "sensitive", G_BINDING_SYNC_CREATE);
 
-    gtk_box_pack_start(GTK_BOX(hbox), color_hbox, FALSE, TRUE, 0);
-    gtk_widget_show(color_hbox);
-
     demo->copy_button = gtk_button_new_with_label("Copy");
     g_signal_connect(G_OBJECT(demo->copy_button), "clicked", G_CALLBACK(pgd_selections_copy), (gpointer)demo);
     gtk_box_pack_end(GTK_BOX(hbox), demo->copy_button, FALSE, TRUE, 0);

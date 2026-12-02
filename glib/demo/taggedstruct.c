@@ -97,6 +97,10 @@ static void pgd_selection_changed(GtkTreeSelection *selection, PgdTaggedStructDe
     }
 
     gtk_tree_model_get(model, &iter, 1, &elementptr, -1);
+    if (!elementptr) {
+        return;
+    }
+
     element = POPPLER_STRUCTURE_ELEMENT(elementptr);
 
     gtk_label_set_text(GTK_LABEL(demo->id_value), poppler_structure_element_get_id(element));

@@ -62,7 +62,7 @@ void SplashFont::initCache()
     // deal with rounding errors
     glyphW = xMax - xMin + 3;
     glyphH = yMax - yMin + 3;
-    if (glyphW > INT_MAX / glyphH) {
+    if (glyphW <= 0 || glyphH <= 0 || glyphW > INT_MAX / glyphH) {
         glyphSize = -1;
     } else {
         if (aa) {
