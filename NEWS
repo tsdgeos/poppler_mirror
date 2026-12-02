@@ -1,3 +1,19 @@
+Release 26.12.0:
+        core:
+         * Speed up gouraudTriangleShadedFill when filling outside the clip
+         * Speed up FlateStream in some scenarios
+         * Work around syntactially invalid font names
+         * Internal code improvements
+         * Fix crashes in malformed documents
+
+        qt:
+         * QPainterOutputDev: Fix crashes on malformed documents
+         * Expose text rotation in TextBox
+
+        utils:
+         * pdftoppm: Add a PNG compression option
+         * man page improvements
+
 Release 26.11.0:
         core:
          * Fix subsetting annotations with multiline content
