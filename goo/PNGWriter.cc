@@ -11,6 +11,7 @@
 // Copyright (C) 2010, 2011, 2013, 2017 Adrian Johnson <ajohnson@redneon.com>
 // Copyright (C) 2011 Thomas Klausner <wiz@danbala.tuwien.ac.at>
 // Copyright (C) 2012 Pino Toscano <pino@kde.org>
+// Copyright (C) 2026 Tonu Samuel <tonu@spam.ee>
 //
 //========================================================================
 
