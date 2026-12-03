@@ -32,6 +32,7 @@
  * Copyright (C) 2023 Kevin Ottens <kevin.ottens@enioka.com>. Work sponsored by De Bortoli Wines
  * Copyright (C) 2024 Pratham Gandhi <ppg.1382@gmail.com>
  * Copyright (C) 2025 Stefan Brüns <stefan.bruens@rwth-aachen.de>
+ * Copyright (C) 2026 懒羊羊 <yangyanglan718@gmail.com>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
