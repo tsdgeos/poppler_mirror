@@ -298,7 +298,7 @@ static bool annots_display_decide_cb(Annot *annot, void *user_data)
  * poppler_page_render_for_printing() for the differences between rendering to
  * the screen and rendering to a printer.
  *
- * Since: 25.02
+ * Since: 25.02.0
  **/
 void poppler_page_render_full(PopplerPage *page, cairo_t *cairo, gboolean printing, PopplerRenderAnnotsFlags flags)
 {
@@ -363,7 +363,7 @@ void poppler_page_render(PopplerPage *page, cairo_t *cairo)
  *
  * Since: 0.16
  *
- * Deprecated: 25.02: Use poppler_page_render_full() instead.
+ * Deprecated: 25.02.0: Use poppler_page_render_full() instead.
  **/
 G_GNUC_BEGIN_IGNORE_DEPRECATIONS
 void poppler_page_render_for_printing_with_options(PopplerPage *page, cairo_t *cairo, PopplerPrintFlags options)
@@ -388,7 +388,7 @@ G_GNUC_END_IGNORE_DEPRECATIONS
  *
  * Render the page to the given cairo context for printing with
  * #POPPLER_PRINT_ALL flags selected.  If you want a different set of flags,
- * use poppler_page_render_full() with printing #TRUE and the corresponding
+ * use poppler_page_render_full() with printing %TRUE and the corresponding
  * flags.
  *
  * The difference between poppler_page_render() and this function is that some
@@ -567,7 +567,7 @@ void poppler_page_render_selection(PopplerPage *page, cairo_t *cairo, PopplerRec
  * rendered to @cairo, in which case this function will (some day)
  * only render the changed part of the selection.
  *
- * Since: 25.08
+ * Since: 25.08.0
  **/
 void poppler_page_render_transparent_selection(PopplerPage *page, cairo_t *cairo, PopplerRectangle *selection, PopplerRectangle * /*old_selection*/, PopplerSelectionStyle style, PopplerColor *background_color, double background_opacity)
 {
@@ -2301,7 +2301,7 @@ void poppler_annot_mapping_free(PopplerAnnotMapping *mapping)
  * @page: a #PopplerPage
  * @rect: (out): a #PopplerRectangle to fill
  *
- * Retrurns the crop box of @page
+ * Returns the crop box of @page
  */
 void poppler_page_get_crop_box(PopplerPage *page, PopplerRectangle *rect)
 {
@@ -2313,10 +2313,10 @@ void poppler_page_get_crop_box(PopplerPage *page, PopplerRectangle *rect)
     rect->y2 = cropBox.y2;
 }
 
-/*
+/**
  * poppler_page_get_bounding_box:
  * @page: A #PopplerPage
- * @rect: (out) return the bounding box of the page
+ * @rect: (out): return the bounding box of the page
  *
  * Returns the bounding box of the page, a rectangle enclosing all text, vector
  * graphics (lines, rectangles and curves) and raster images in the page.

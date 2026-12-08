@@ -145,10 +145,8 @@ build_qt611_android:
   before_script:
     - echo "workaround for ECM Android toolchain wanting all binaries to be shared libraries"
     - sed -i -e 's/<LINK_FLAGS> <CMAKE_SHARED_LIBRARY_CREATE_CXX_FLAGS>/<LINK_FLAGS>/g' /opt/nativetooling/share/ECM/toolchain/Android.cmake
-    - sudo apt update
-    - sudo apt install --yes wget
   script:
-    - wget http://deb.debian.org/debian/pool/main/f/freetype/freetype_2.13.3+dfsg.orig.tar.xz
+    - curl -LO http://deb.debian.org/debian/pool/main/f/freetype/freetype_2.13.3+dfsg.orig.tar.xz
     - tar xvfh freetype_2.13.3+dfsg.orig.tar.xz
     - cd freetype-2.13.3
     - mkdir -p build && cd build
@@ -162,7 +160,7 @@ build_qt611_android:
                          -DBUILD_SHARED_LIBS=ON'
     - ninja -j ${FDO_CI_CONCURRENT} install
     - cd ../..
-    - wget https://github.com/harfbuzz/harfbuzz/releases/download/14.2.1/harfbuzz-14.2.1.tar.xz
+    - curl -LO https://github.com/harfbuzz/harfbuzz/releases/download/14.2.1/harfbuzz-14.2.1.tar.xz
     - tar xvfh harfbuzz-14.2.1.tar.xz
     - cd harfbuzz-14.2.1
     - mkdir -p build && cd build

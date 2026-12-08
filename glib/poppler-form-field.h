@@ -100,6 +100,9 @@ typedef enum /*< flags >*/
     POPPLER_SIGNATURE_VALIDATION_FLAG_USE_AIA_CERTIFICATE_FETCH = 1 << 2,
 } PopplerSignatureValidationFlags;
 
+/**
+ * PopplerFormFieldType:
+ */
 typedef enum
 {
     POPPLER_FORM_FIELD_UNKNOWN,
@@ -109,6 +112,9 @@ typedef enum
     POPPLER_FORM_FIELD_SIGNATURE
 } PopplerFormFieldType;
 
+/**
+ * PopplerFormButtonType:
+ */
 typedef enum
 {
     POPPLER_FORM_BUTTON_PUSH,
@@ -116,6 +122,9 @@ typedef enum
     POPPLER_FORM_BUTTON_RADIO
 } PopplerFormButtonType;
 
+/**
+ * PopplerFormTextType:
+ */
 typedef enum
 {
     POPPLER_FORM_TEXT_NORMAL,
@@ -123,6 +132,9 @@ typedef enum
     POPPLER_FORM_TEXT_FILE_SELECT
 } PopplerFormTextType;
 
+/**
+ * PopplerFormChoiceType:
+ */
 typedef enum
 {
     POPPLER_FORM_CHOICE_COMBO,
@@ -381,11 +393,20 @@ POPPLER_PUBLIC
 GList *poppler_get_available_signing_certificates(void);
 
 /* NSS */
+/**
+ * PopplerNssPasswordFunc:
+ * @text: the name of the cryptographic token
+ *
+ * Requests a password for a cryptographic token.
+ *
+ * Return value: password for the cryptographic token
+ */
+typedef char *(*PopplerNssPasswordFunc)(const gchar *text);
+
 POPPLER_PUBLIC
 void poppler_set_nss_dir(const char *path);
 POPPLER_PUBLIC
 char *poppler_get_nss_dir(void);
-typedef char *(*PopplerNssPasswordFunc)(const gchar *text);
 POPPLER_PUBLIC
 void poppler_set_nss_password_callback(PopplerNssPasswordFunc func);
 

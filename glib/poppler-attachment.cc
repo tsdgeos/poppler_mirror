@@ -151,6 +151,8 @@ PopplerAttachment *_poppler_attachment_new(FileSpec *emb_file)
  * poppler_attachment_get_checksum:
  * @attachment: a #PopplerAttachment
  *
+ * Gets the checksum of @attachment.
+ *
  * Returns: The attachment's checksum.
  *
  * Since: 20.09.0
@@ -163,6 +165,8 @@ const GString *poppler_attachment_get_checksum(PopplerAttachment *attachment)
 /**
  * poppler_attachment_get_ctime:
  * @attachment: a #PopplerAttachment
+ *
+ * Gets the creation date and time of the @attachment.
  *
  * Returns: (transfer none) (nullable): The attachment's creation date and time
  * as a #GDateTime, or %NULL if the creation date and time is not available.
@@ -178,6 +182,8 @@ GDateTime *poppler_attachment_get_ctime(PopplerAttachment *attachment)
  * poppler_attachment_get_description:
  * @attachment: a #PopplerAttachment
  *
+ * Gets the descriptive text of the @attachment.
+ *
  * Returns: The attachment's descriptive text.
  *
  * Since: 20.09.0
@@ -190,6 +196,8 @@ const gchar *poppler_attachment_get_description(PopplerAttachment *attachment)
 /**
  * poppler_attachment_get_mtime:
  * @attachment: a #PopplerAttachment
+ *
+ * Gets the modification date and time of the @attachment.
  *
  * Returns: (transfer none) (nullable): The attachment's modification date and
  * time as a #GDateTime, or %NULL if the modification date and time is not
@@ -206,6 +214,8 @@ GDateTime *poppler_attachment_get_mtime(PopplerAttachment *attachment)
  * poppler_attachment_get_name:
  * @attachment: a #PopplerAttachment
  *
+ * Gets the name of the @attachment.
+ *
  * Returns: The attachment's name.
  *
  * Since: 20.09.0
@@ -218,6 +228,8 @@ const gchar *poppler_attachment_get_name(PopplerAttachment *attachment)
 /**
  * poppler_attachment_get_size:
  * @attachment: a #PopplerAttachment
+ *
+ * Gets the size of the @attachment.
  *
  * Returns: The attachment's size.
  *

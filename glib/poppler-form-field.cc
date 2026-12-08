@@ -38,7 +38,7 @@
 
 /**
  * SECTION:poppler-form-field
- * @short_description: Form Field
+ * @short_description: Form Fields
  * @title: PopplerFormField
  */
 
@@ -396,6 +396,12 @@ gchar *poppler_form_field_get_alternate_ui_name(PopplerFormField *field)
 }
 
 /**
+ * SECTION:poppler-certificate-info
+ * @title: PopplerCertificateInfo
+ * @short_description: Information about the certificate attached to a document signature
+ */
+
+/**
  * PopplerCertificateInfo:
  *
  * PopplerCertificateInfo contains detailed info about a signing certificate.
@@ -418,6 +424,12 @@ struct _PopplerCertificateInfo
 };
 
 G_DEFINE_BOXED_TYPE(PopplerCertificateInfo, poppler_certificate_info, poppler_certificate_info_copy, poppler_certificate_info_free)
+
+/**
+ * SECTION:poppler-signature-info
+ * @title: PopplerSignatureInfo
+ * @short_description: Information about document signatures
+ */
 
 /**
  * PopplerSignatureInfo:
@@ -556,7 +568,7 @@ static void signature_validate_thread(GTask *task, gpointer source_object, gpoin
  *
  * Synchronously validates the cryptographic signature contained in @signature_field.
  *
- * Return value: (transfer full): a #PopplerSignatureInfo structure containing signature metadata and validation status
+ * Return value: (transfer full): a #PopplerSignatureInfo structure containing signature metadata and validation status.
  *                                Free the returned structure with poppler_signature_info_free().
  *
  * Since: 21.12.0
@@ -614,7 +626,7 @@ void poppler_form_field_signature_validate_async(PopplerFormField *field, Popple
  * Finishes validation of the cryptographic signature contained in @signature_field.
  * See poppler_form_field_signature_validate_async().
  *
- * Return value: (transfer full): a #PopplerSignatureInfo structure containing signature metadata and validation status
+ * Return value: (transfer full): a #PopplerSignatureInfo structure containing signature metadata and validation status.
  *                                Free the returned structure with poppler_signature_info_free().
  *
  * Since: 21.12.0
@@ -861,6 +873,14 @@ gboolean poppler_form_field_text_do_spell_check(PopplerFormField *field)
     return !static_cast<FormWidgetText *>(field->widget)->noSpellCheck();
 }
 
+/**
+ * poppler_form_field_text_do_scroll:
+ * @field: a #PopplerFormField
+ *
+ * Checks whether text scrolling should be enabled for @field.
+ *
+ * Returns: %TRUE if scrolling should be enabled for @field
+ **/
 gboolean poppler_form_field_text_do_scroll(PopplerFormField *field)
 {
     g_return_val_if_fail(field->widget->getType() == formText, FALSE);
@@ -962,6 +982,15 @@ gboolean poppler_form_field_choice_do_spell_check(PopplerFormField *field)
     return !static_cast<FormWidgetChoice *>(field->widget)->noSpellCheck();
 }
 
+/**
+ * poppler_form_field_choice_commit_on_change:
+ * @field: a #PopplerFormField
+ *
+ * Checks whether a selection change by the user in the combo box should
+ * immediately commit the selected value.
+ *
+ * Returns: %TRUE if the selected value should be committed immediately
+ **/
 gboolean poppler_form_field_choice_commit_on_change(PopplerFormField *field)
 {
     g_return_val_if_fail(field->widget->getType() == formChoice, FALSE);
@@ -1103,7 +1132,15 @@ gchar *poppler_form_field_choice_get_text(PopplerFormField *field)
 }
 
 /**
+ * SECTION:poppler-signing-data
+ * @title: PopplerSigningData
+ * @short_description: Data used for signing a document
+ */
+
+/**
  * PopplerSigningData:
+ *
+ * A #PopplerSigningData contains the data necessary for signing a document.
  *
  * Since 24.10 this type supports g_autoptr
  */
@@ -2237,8 +2274,9 @@ GList *poppler_get_available_signing_certificates(void)
 
 /**
  * poppler_get_certificate_info_by_id:
+ * @id: certificate id
  *
- * Get certificate by nick name
+ * Get certificate by id.
  *
  * Returns: (transfer full): a #PopplerCertificateInfo or %NULL if not found
  **/
@@ -2265,9 +2303,16 @@ PopplerCertificateInfo *poppler_get_certificate_info_by_id(const char *id)
 /* NSS functions */
 
 /**
+ * SECTION:poppler-nss-functions
+ * @title: NSS Functions
+ * @short_description: Functions to configure an NSS (Network Security Service) certificate database
+ */
+
+/**
  * poppler_set_nss_dir:
+ * @path: the path to a custom NSS Certificate Database directory, e.g. `/path/to/custom-nssdba`
  *
- * Set NSS directory
+ * Set a custom NSS Certificate Database directory.
  *
  * Since: 23.07.0
  **/
@@ -2283,9 +2328,9 @@ void poppler_set_nss_dir(const char *path)
 /**
  * poppler_get_nss_dir:
  *
- * Get NSS directory
+ * Get custom NSS Certificate Database directory.
  *
- * Return value: (transfer full): nss directroy.
+ * Return value: (transfer full): path to the NSS Certificate Database directory.
  *
  * Since: 23.07.0
  **/

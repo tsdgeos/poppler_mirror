@@ -2399,6 +2399,8 @@ void poppler_annot_square_set_interior_color(PopplerAnnotSquare *poppler_annot, 
  * poppler_annot_stamp_get_icon:
  * @poppler_annot: a #PopplerAnnotStamp
  *
+ * Gets the icon of @poppler_annot.
+ *
  * Return value: the corresponding #PopplerAnnotStampIcon of the icon
  *
  * Since: 22.07.0
@@ -2588,7 +2590,7 @@ void poppler_annot_set_border_width(PopplerAnnot *poppler_annot, double width)
 
 /**
  * SECTION:poppler-font-description
- * @short_description: FontDescription
+ * @short_description: Font descriptions
  * @title: PopplerFontDescription
  */
 
@@ -2648,16 +2650,17 @@ PopplerFontDescription *poppler_font_description_copy(PopplerFontDescription *fo
 
 /**
  * SECTION:poppler-path
- * @short_description: Path
+ * @short_description: Paths
  * @title: PopplerPath
  */
 G_DEFINE_BOXED_TYPE(PopplerPath, poppler_path, poppler_path_copy, poppler_path_free)
 
 /**
- * poppler_path_new_from_list:
- * @points: (element-type PopplerPoint) (array length=n_points) (transfer full): a #GSList of #PopplerPoint
+ * poppler_path_new_from_array:
+ * @points: (element-type PopplerPoint) (array length=n_points) (transfer full): an array of #PopplerPoint elements.
+ * @n_points: Number of points.
  *
- * Creates a new #PopplerPath from a list of points.
+ * Creates a new #PopplerPath from an array of points.
  *
  * Returns: a new #PopplerPath containing the given points.
  *
@@ -2732,6 +2735,7 @@ static void poppler_annot_ink_init(PopplerAnnotInk * /*poppler_annot*/) { }
  * poppler_annot_ink_set_ink_list:
  * @annot: a #PopplerAnnotInk
  * @ink_list: (array length=n_paths) (transfer none): a list of #PopplerPath
+ * @n_paths: number of #PopplerPath elements in @ink_list
  *
  * Each element of @ink_list is a path. The annotation must have
  * already been added to a page, otherwise the annotation may be
@@ -2865,6 +2869,8 @@ void poppler_annot_ink_set_draw_below(PopplerAnnotInk *annot, gboolean draw_belo
  * @annot: a #PopplerAnnotInk
  *
  * Returns whether the annotation is drawn below the page content or not.
+ *
+ * Return value: %TRUE if the annotation is drawn below the page content, %FALSE otherwise
  *
  * Since: 25.10.0
  */

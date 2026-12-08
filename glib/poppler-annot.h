@@ -86,6 +86,9 @@ G_BEGIN_DECLS
 #define POPPLER_ANNOT_INK(obj) (G_TYPE_CHECK_INSTANCE_CAST((obj), POPPLER_TYPE_ANNOT_INK, PopplerAnnotInk))
 #define POPPLER_IS_ANNOT_INK(obj) (G_TYPE_CHECK_INSTANCE_TYPE((obj), POPPLER_TYPE_ANNOT_INK))
 
+/**
+ * PopplerAnnotType:
+ */
 typedef enum
 {
     POPPLER_ANNOT_UNKNOWN,
@@ -116,6 +119,9 @@ typedef enum
     POPPLER_ANNOT_3D
 } PopplerAnnotType;
 
+/**
+ * PopplerAnnotFlag:
+ */
 typedef enum /*< flags >*/
 {
     POPPLER_ANNOT_FLAG_UNKNOWN = 0,
@@ -131,70 +137,138 @@ typedef enum /*< flags >*/
     POPPLER_ANNOT_FLAG_LOCKED_CONTENTS = 1 << 9
 } PopplerAnnotFlag;
 
+/**
+ * PopplerAnnotMarkupReplyType:
+ */
 typedef enum
 {
     POPPLER_ANNOT_MARKUP_REPLY_TYPE_R,
     POPPLER_ANNOT_MARKUP_REPLY_TYPE_GROUP
 } PopplerAnnotMarkupReplyType;
 
+/**
+ * PopplerAnnotExternalDataType:
+ */
 typedef enum
 {
     POPPLER_ANNOT_EXTERNAL_DATA_MARKUP_3D,
     POPPLER_ANNOT_EXTERNAL_DATA_MARKUP_UNKNOWN
 } PopplerAnnotExternalDataType;
 
+/**
+ * POPPLER_ANNOT_TEXT_ICON_NOTE:
+ *
+ * Represents a note icon on a text annotation.
+ */
 #define POPPLER_ANNOT_TEXT_ICON_NOTE "Note"
+/**
+ * POPPLER_ANNOT_TEXT_ICON_COMMENT:
+ *
+ * Represents a comment icon on a text annotation.
+ */
 #define POPPLER_ANNOT_TEXT_ICON_COMMENT "Comment"
+/**
+ * POPPLER_ANNOT_TEXT_ICON_KEY:
+ *
+ * Represents a key icon on a text annotation.
+ */
 #define POPPLER_ANNOT_TEXT_ICON_KEY "Key"
+/**
+ * POPPLER_ANNOT_TEXT_ICON_HELP:
+ *
+ * Represents a help icon on a text annotation.
+ */
 #define POPPLER_ANNOT_TEXT_ICON_HELP "Help"
+/**
+ * POPPLER_ANNOT_TEXT_ICON_NEW_PARAGRAPH:
+ *
+ * Represents a new paragraph icon on a text annotation.
+ */
 #define POPPLER_ANNOT_TEXT_ICON_NEW_PARAGRAPH "NewParagraph"
+/**
+ * POPPLER_ANNOT_TEXT_ICON_PARAGRAPH:
+ *
+ * Represents a paragraph icon on a text annotation.
+ */
 #define POPPLER_ANNOT_TEXT_ICON_PARAGRAPH "Paragraph"
+/**
+ * POPPLER_ANNOT_TEXT_ICON_INSERT:
+ *
+ * Represents a insert icon on a text annotation.
+ */
 #define POPPLER_ANNOT_TEXT_ICON_INSERT "Insert"
+/**
+ * POPPLER_ANNOT_TEXT_ICON_CROSS:
+ *
+ * Represents a cross icon on a text annotation.
+ */
 #define POPPLER_ANNOT_TEXT_ICON_CROSS "Cross"
+/**
+ * POPPLER_ANNOT_TEXT_ICON_CIRCLE:
+ *
+ * Represents a circle icon on a text annotation.
+ */
 #define POPPLER_ANNOT_TEXT_ICON_CIRCLE "Circle"
 /**
  * POPPLER_ANNOT_TEXT_ICON_CHECK:
  *
- * Since: 26.01
+ * Represents a check icon on a text annotation.
+ *
+ * Since: 26.01.0
  */
 #define POPPLER_ANNOT_TEXT_ICON_CHECK "Check"
 /**
  * POPPLER_ANNOT_TEXT_ICON_STAR:
  *
- * Since: 26.01
+ * Represents a star icon on a text annotation.
+ *
+ * Since: 26.01.0
  */
 #define POPPLER_ANNOT_TEXT_ICON_STAR "Star"
 /**
  * POPPLER_ANNOT_TEXT_ICON_RIGHT_ARROW:
  *
- * Since: 26.01
+ * Represents a right arrow on a text annotation.
+ *
+ * Since: 26.01.0
  */
 #define POPPLER_ANNOT_TEXT_ICON_RIGHT_ARROW "RightArrow"
 /**
  * POPPLER_ANNOT_TEXT_ICON_RIGHT_POINTER:
  *
- * Since: 26.01
+ * Represents a right pointer icon on a text annotation.
+ *
+ * Since: 26.01.0
  */
 #define POPPLER_ANNOT_TEXT_ICON_RIGHT_POINTER "RightPointer"
 /**
  * POPPLER_ANNOT_TEXT_ICON_UP_ARROW:
  *
- * Since: 26.01
+ * Represents a up arrow icon on a text annotation.
+ *
+ * Since: 26.01.0
  */
 #define POPPLER_ANNOT_TEXT_ICON_UP_ARROW "UpArrow"
 /**
  * POPPLER_ANNOT_TEXT_ICON_UP_LEFT_ARROW:
  *
- * Since: 26.01
+ * Represents a up left arrow icon on a text annotation.
+ *
+ * Since: 26.01.0
  */
 #define POPPLER_ANNOT_TEXT_ICON_UP_LEFT_ARROW "UpLeftArrow"
 /**
  * POPPLER_ANNOT_TEXT_ICON_CROSS_HAIRS:
  *
- * Since: 26.01
+ * Represents a crosshairs icon on a text annotation.
+ *
+ * Since: 26.01.0
  */
 #define POPPLER_ANNOT_TEXT_ICON_CROSS_HAIRS "CrossHairs"
 
+/**
+ * PopplerAnnotTextState:
+ */
 typedef enum
 {
     POPPLER_ANNOT_TEXT_STATE_MARKED,
@@ -207,6 +281,9 @@ typedef enum
     POPPLER_ANNOT_TEXT_STATE_UNKNOWN
 } PopplerAnnotTextState;
 
+/**
+ * PopplerAnnotFreeTextQuadding:
+ */
 typedef enum
 {
     POPPLER_ANNOT_FREE_TEXT_QUADDING_LEFT_JUSTIFIED,
@@ -214,6 +291,21 @@ typedef enum
     POPPLER_ANNOT_FREE_TEXT_QUADDING_RIGHT_JUSTIFIED
 } PopplerAnnotFreeTextQuadding;
 
+/**
+ * PopplerAnnotCalloutLine:
+ * @multiline: %TRUE if the callout line is defined by 3 points, %FALSE if the callout line is defined by 2 points
+ * @x1: x coordinate of the start point of the callout line
+ * @y1: y coordinate of the start point of the callout line
+ * @x2: x coordinate of the bent point (if @multiline == %TRUE) or end point (if @multiline == %FALSE) of the callout line
+ * @y2: y coordinate of the bent point (if @multiline == %TRUE) or end point (if @multiline == %FALSE) of the callout line
+ * @x3: x coordinate of the end point (if @multiline == %TRUE) of the callout line
+ * @y3: y coordinate of the end point (if @multiline == %TRUE) of the callout line
+ *
+ * A #PopplerAnnotCalloutLine structure represents the description
+ * of the callout line on a #PopplerAnnotFreeText.
+ *
+ * Since 25.06 this type supports g_autoptr.
+ */
 struct _PopplerAnnotCalloutLine
 {
     gboolean multiline;
@@ -225,6 +317,9 @@ struct _PopplerAnnotCalloutLine
     gdouble y3;
 };
 
+/**
+ * PopplerAnnotStampIcon:
+ */
 typedef enum
 {
     POPPLER_ANNOT_STAMP_ICON_UNKNOWN = 0,
@@ -244,12 +339,21 @@ typedef enum
     POPPLER_ANNOT_STAMP_ICON_NONE
 } PopplerAnnotStampIcon;
 
-/* The next three enums are value-compatible with pango equivalents. */
-
 /**
  * PopplerStretch:
+ * @POPPLER_STRETCH_ULTRA_CONDENSED: Ultra condensed width
+ * @POPPLER_STRETCH_EXTRA_CONDENSED: Extra condensed width
+ * @POPPLER_STRETCH_CONDENSED: Condensed width
+ * @POPPLER_STRETCH_SEMI_CONDENSED: Semi condensed width
+ * @POPPLER_STRETCH_NORMAL: The normal width
+ * @POPPLER_STRETCH_SEMI_EXPANDED: Semi expanded width
+ * @POPPLER_STRETCH_EXPANDED: Expanded width
+ * @POPPLER_STRETCH_EXTRA_EXPANDED: Extra expanded width
+ * @POPPLER_STRETCH_ULTRA_EXPANDED: Ultra expanded width
  *
- * Since: 24.12
+ * This enum is value-compatible with pango equivalents.
+ *
+ * Since: 24.12.0
  */
 typedef enum
 {
@@ -266,8 +370,19 @@ typedef enum
 
 /**
  * PopplerWeight:
+ * @POPPLER_WEIGHT_THIN: The thin weight (= 100)
+ * @POPPLER_WEIGHT_ULTRALIGHT: The ultralight weight (= 200)
+ * @POPPLER_WEIGHT_LIGHT: The light weight (= 300)
+ * @POPPLER_WEIGHT_NORMAL: The default weight (= 400)
+ * @POPPLER_WEIGHT_MEDIUM: The medium weight (= 500)
+ * @POPPLER_WEIGHT_SEMIBOLD: The semibold weight (= 600)
+ * @POPPLER_WEIGHT_BOLD: The bold weight (= 700)
+ * @POPPLER_WEIGHT_ULTRABOLD: The ultrabold weight (= 800)
+ * @POPPLER_WEIGHT_HEAVY:The heavy weight (= 900)
  *
- * Since: 24.12
+ * This enum is value-compatible with pango equivalents.
+ *
+ * Since: 24.12.0
  */
 typedef enum
 {
@@ -284,8 +399,13 @@ typedef enum
 
 /**
  * PopplerStyle:
+ * @POPPLER_STYLE_NORMAL: The font is upright
+ * @POPPLER_STYLE_OBLIQUE: The font is slanted, but in a roman style
+ * @POPPLER_STYLE_ITALIC: The font is slanted in an italic style
  *
- * Since: 24.12
+ * This enum is value-compatible with pango equivalents.
+ *
+ * Since: 24.12.0
  */
 typedef enum
 {
@@ -320,6 +440,11 @@ struct _PopplerFontDescription
     PopplerStyle style;
 };
 
+/**
+ * PopplerAnnot:
+ *
+ * An annotation.
+ */
 POPPLER_PUBLIC
 GType poppler_annot_get_type(void);
 POPPLER_PUBLIC
@@ -521,13 +646,6 @@ PopplerAnnot *poppler_annot_line_new(PopplerDocument *doc, PopplerRectangle *rec
 POPPLER_PUBLIC
 void poppler_annot_line_set_vertices(PopplerAnnotLine *poppler_annot, PopplerPoint *start, PopplerPoint *end);
 
-/**
- * PopplerAnnotCalloutLine:
- *
- * An annotation for callout line.
- *
- * Since 25.06 this type supports g_autoptr
- */
 POPPLER_PUBLIC
 GType poppler_annot_callout_line_get_type(void);
 POPPLER_PUBLIC
@@ -587,7 +705,13 @@ void poppler_annot_stamp_set_icon(PopplerAnnotStamp *poppler_annot, PopplerAnnot
 POPPLER_PUBLIC
 gboolean poppler_annot_stamp_set_custom_image(PopplerAnnotStamp *poppler_annot, cairo_surface_t *image, GError **error);
 
-/* Paths of PopplerAnnotInk */
+/**
+ * PopplerPath:
+ *
+ * A path of #PopplerAnnotInk.
+ *
+ * Since: 25.06.0
+ */
 POPPLER_PUBLIC
 GType poppler_path_get_type(void);
 POPPLER_PUBLIC
@@ -598,7 +722,14 @@ POPPLER_PUBLIC
 PopplerPath *poppler_path_copy(PopplerPath *path);
 POPPLER_PUBLIC
 PopplerPoint *poppler_path_get_points(PopplerPath *path, gsize *n_points);
-/* PopplerAnnotInk */
+
+/**
+ * PopplerAnnotInk:
+ *
+ * An annotation for ink.
+ *
+ * Since: 25.06.0
+ */
 POPPLER_PUBLIC
 GType poppler_annot_ink_get_type(void);
 POPPLER_PUBLIC
