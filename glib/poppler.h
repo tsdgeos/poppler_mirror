@@ -40,6 +40,7 @@ GQuark poppler_error_quark(void);
  * @POPPLER_ERROR_OPEN_FILE: File could not be opened for writing when saving document
  * @POPPLER_ERROR_BAD_CATALOG: Failed to read the document catalog
  * @POPPLER_ERROR_DAMAGED: Document is damaged
+ * @POPPLER_ERROR_SIGNING: Failed to sign document
  *
  * Error codes returned by #PopplerDocument
  */
@@ -176,7 +177,7 @@ typedef enum
  * specific annotations like
  * `POPPLER_RENDER_ANNOTS_ALL & (~POPPLER_RENDER_ANNOTS_TEXT)`
  *
- * Since: 25.02
+ * Since: 25.02.0
  */
 typedef enum /*< flags >*/
 {
@@ -229,18 +230,19 @@ typedef enum /*< flags >*/
  *
  * Printing flags
  *
- * Deprecated: 25.02: Use poppler_page_render_full() and
+ * Deprecated: 25.02.0: Use poppler_page_render_full() and
  * #PopplerRenderAnnotsFlags instead.
  *
  * Since: 0.16
  */
+G_GNUC_DEPRECATED_FOR(PopplerRenderAnnotsFlags)
 typedef enum /*< flags >*/
 {
     POPPLER_PRINT_DOCUMENT = 0,
     POPPLER_PRINT_MARKUP_ANNOTS = 1 << 0,
     POPPLER_PRINT_STAMP_ANNOTS_ONLY = 1 << 1,
     POPPLER_PRINT_ALL = POPPLER_PRINT_MARKUP_ANNOTS
-} PopplerPrintFlags G_GNUC_DEPRECATED_FOR(PopplerRenderAnnotsFlags);
+} PopplerPrintFlags;
 
 /**
  * PopplerFindFlags:
@@ -279,12 +281,6 @@ typedef struct _PopplerRectangle PopplerRectangle;
 typedef struct _PopplerTextAttributes PopplerTextAttributes;
 typedef struct _PopplerColor PopplerColor;
 typedef struct _PopplerFontDescription PopplerFontDescription;
-
-/**
- * PopplerPath:
- *
- * Since: 25.06.0
- */
 typedef struct _PopplerPath PopplerPath;
 typedef struct _PopplerLinkMapping PopplerLinkMapping;
 typedef struct _PopplerPageTransition PopplerPageTransition;
@@ -321,12 +317,6 @@ typedef struct _PopplerTextSpan PopplerTextSpan;
 typedef struct _PopplerPageRange PopplerPageRange;
 typedef struct _PopplerSignatureInfo PopplerSignatureInfo;
 typedef struct _PopplerAnnotStamp PopplerAnnotStamp;
-
-/**
- * PopplerAnnotInk:
- *
- * Since: 25.06.0
- */
 typedef struct _PopplerAnnotInk PopplerAnnotInk;
 typedef struct _PopplerCertificateInfo PopplerCertificateInfo;
 typedef struct _PopplerSigningData PopplerSigningData;

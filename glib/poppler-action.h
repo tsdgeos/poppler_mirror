@@ -408,6 +408,18 @@ struct _PopplerActionResetForm
 
 /**
  * PopplerAction:
+ * @type: a #PopplerActionType
+ * @any: a #PopplerActionAny
+ * @goto_dest: a #PopplerActionGotoDest
+ * @goto_remote: a #PopplerActionGotoRemote
+ * @launch: a #PopplerActionLaunch
+ * @uri: a #PopplerActionUri
+ * @named: a #PopplerActionNamed
+ * @movie: a #PopplerActionMovie
+ * @rendition: a #PopplerActionRendition
+ * @ocg_state: a #PopplerActionOCGState
+ * @javascript: a #PopplerActionJavascript
+ * @reset_form: a #PopplerActionResetForm
  *
  * A generic wrapper for actions that exposes only #PopplerActionType.
  *

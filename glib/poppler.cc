@@ -40,6 +40,13 @@
  * on error domains.
  */
 
+/**
+ * poppler_error_quark:
+ *
+ * Returns the Poppler error domain #GQuark.
+ *
+ * Return value: A #GQuark identifying the Poppler error domain
+ */
 GQuark poppler_error_quark(void)
 {
     static GQuark q = 0;

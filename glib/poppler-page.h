@@ -272,9 +272,9 @@ void poppler_color_free(PopplerColor *color);
  *
  * A #PopplerTextAttributes is used to describe text attributes of a range of text
  *
- * Since: 0.18
- *
  * Since 24.10 this type supports g_autoptr
+ *
+ * Since: 0.18
  */
 struct _PopplerTextAttributes
 {
@@ -335,7 +335,7 @@ void poppler_link_mapping_free(PopplerLinkMapping *mapping);
  * @direction: the direction of motion for the transition effect.
  * Only for #POPPLER_PAGE_TRANSITION_SPLIT, #POPPLER_PAGE_TRANSITION_BOX and #POPPLER_PAGE_TRANSITION_FLY
  * transition types
- * @duration: the duration of the transition effect
+ * @duration: the duration of the transition effect. Deprecated in Poppler 0.39.0. Use @duration_real instead.
  * @angle: the direction in which the specified transition effect shall moves,
  * expressed in degrees counterclockwise starting from a left-to-right direction.
  * Only for #POPPLER_PAGE_TRANSITION_WIPE, #POPPLER_PAGE_TRANSITION_GLITTER, #POPPLER_PAGE_TRANSITION_FLY,
@@ -345,9 +345,10 @@ void poppler_link_mapping_free(PopplerLinkMapping *mapping);
  * Only for #POPPLER_PAGE_TRANSITION_FLY transition type
  * @rectangular: whether the area that will be flown is rectangular and opaque.
  * Only for #POPPLER_PAGE_TRANSITION_FLY transition type
+ * @duration_real: the duration of the transition effect
  *
  * A #PopplerPageTransition structures describes a visual transition
- * to use when moving between pages during a presentation
+ * to use when moving between pages during a presentation.
  *
  * Since 24.10 this type supports g_autoptr
  */

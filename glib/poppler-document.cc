@@ -870,6 +870,12 @@ GList *poppler_document_get_attachments(PopplerDocument *document)
 }
 
 /**
+ * SECTION:poppler-utility-functions
+ * @title: Utility functions
+ * @short_description: Various helper functions
+ */
+
+/**
  * poppler_named_dest_from_bytestring:
  * @data: (array length=length): the bytestring data
  * @length: the bytestring length
@@ -921,7 +927,7 @@ char *poppler_named_dest_from_bytestring(const guint8 *data, gsize length)
  * @name: the named dest string
  * @length: (out): a location to store the length of the returned bytestring
  *
- * Converts a named dest string (e.g. from #PopplerDest.named_dest) into a
+ * Converts a named dest string (e.g. from #PopplerDest.<structfield>named_dest</structfield>)) into a
  * bytestring, inverting the transformation of
  * poppler_named_dest_from_bytestring().
  *
@@ -982,7 +988,7 @@ invalid:
  *
  * Note that named destinations are bytestrings, not string. That means that
  * unless @link_name was returned by a poppler function (e.g. is
- * #PopplerDest.named_dest), it needs to be converted to string
+ * #PopplerDest.<structfield>named_dest</structfield>), it needs to be converted to string
  * using poppler_named_dest_from_bytestring() before being passed to this
  * function.
  *
@@ -2217,7 +2223,9 @@ void poppler_document_reset_form(PopplerDocument *document, GList *fields, gbool
  * poppler_document_has_javascript:
  * @document: A #PopplerDocument
  *
- * Returns whether @document has any javascript in it.
+ * Returns whether the @document contains JavaScript.
+ *
+ * Return value: %TRUE if document contains JavaScript, %FALSE otherwise
  *
  * Since: 0.90
  **/
@@ -3170,7 +3178,14 @@ gboolean poppler_font_info_scan(PopplerFontInfo *font_info, int n_pages, Poppler
     return TRUE;
 }
 
-/* For backward compatibility */
+/**
+ * poppler_font_info_free:
+ * @font_info: a #PopplerFontInfo
+ *
+ * Frees the memory used by #PopplerFontInfo.
+ *
+ * For backward compatibility.
+ */
 void poppler_font_info_free(PopplerFontInfo *font_info)
 {
     g_return_if_fail(font_info != nullptr);
@@ -3411,6 +3426,11 @@ void poppler_layers_iter_free(PopplerLayersIter *iter)
  * poppler_layers_iter_new:
  * @document: a #PopplerDocument
  *
+ * Creates a new #PopplerLayersIter to iterate over the layers
+ * of the @document.
+ *
+ * Return value: a new #PopplerLayersIter
+ *
  * Since: 0.12
  **/
 PopplerLayersIter *poppler_layers_iter_new(PopplerDocument *document)
@@ -3545,9 +3565,9 @@ struct _PopplerPSFileClass
 using PopplerPSFileClass = _PopplerPSFileClass;
 
 /**
- * PopplerPsFile:
+ * PopplerPSFile:
  *
- * Interface for exporting to ps
+ * Interface for exporting to PostScript.
  *
  * Since 24.10 this type supports g_autoptr
  */

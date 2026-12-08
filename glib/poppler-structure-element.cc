@@ -36,7 +36,7 @@
 
 /**
  * SECTION:poppler-structure-element
- * @short_description: Document structure element.
+ * @short_description: Document structure element
  * @title: PopplerStructureElement
  *
  * Instances of #PopplerStructureElement are used to describe the structure
@@ -89,6 +89,8 @@ static void poppler_structure_element_class_init(PopplerStructureElementClass *k
 /**
  * poppler_structure_element_get_kind:
  * @poppler_structure_element: A #PopplerStructureElement
+ *
+ * Get the kind of the @poppler_structure_element.
  *
  * Return value: A #PopplerStructureElementKind value.
  *
@@ -785,6 +787,12 @@ PopplerStructureElementIter *poppler_structure_element_iter_get_child(PopplerStr
 
     return nullptr;
 }
+
+/**
+ * SECTION:poppler-text-span
+ * @title: PopplerTextSpan
+ * @short_description: Text spans
+ */
 
 /**
  * PopplerTextSpan:

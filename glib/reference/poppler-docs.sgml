@@ -18,16 +18,22 @@
     <xi:include href="xml/poppler-action.xml"/>
     <xi:include href="xml/poppler-attachment.xml"/>
     <xi:include href="xml/poppler-form-field.xml"/>
+    <xi:include href="xml/poppler-signing-data.xml"/>
+    <xi:include href="xml/poppler-signature-info.xml"/>
+    <xi:include href="xml/poppler-certificate-info.xml"/>
     <xi:include href="xml/poppler-annot.xml"/>
     <xi:include href="xml/poppler-layer.xml"/>
     <xi:include href="xml/poppler-media.xml"/>
     <xi:include href="xml/poppler-movie.xml"/>
     <xi:include href="xml/poppler-structure-element.xml"/>
-    <xi:include href="xml/poppler-color.xml"/>
-    <xi:include href="xml/poppler-errors.xml"/>
-    <xi:include href="xml/poppler-pdf-utility-functions.xml"/>
-    <xi:include href="xml/poppler-features.xml"/>
     <xi:include href="xml/poppler-text-span.xml"/>
+    <xi:include href="xml/poppler-color.xml"/>
+    <xi:include href="xml/poppler-path.xml"/>
+    <xi:include href="xml/poppler-font-description.xml"/>
+    <xi:include href="xml/poppler-errors.xml"/>
+    <xi:include href="xml/poppler-utility-functions.xml"/>
+    <xi:include href="xml/poppler-nss-functions.xml"/>
+    <xi:include href="xml/poppler-features.xml"/>
   </chapter>
 
   <index id="api-index-full">
@@ -130,6 +136,47 @@
     <title>Index of new symbols in 21.12.0</title>
     <xi:include href="xml/api-index-21.12.0.xml"><xi:fallback /></xi:include>
   </index>
+  <index id="api-index-22-02-0">
+    <title>Index of new symbols in 22.02.0</title>
+    <xi:include href="xml/api-index-22.02.0.xml"><xi:fallback /></xi:include>
+  </index>
+  <index id="api-index-22-07-0">
+    <title>Index of new symbols in 22.07.0</title>
+    <xi:include href="xml/api-index-22.07.0.xml"><xi:fallback /></xi:include>
+  </index>
+  <index id="api-index-23-07-0">
+    <title>Index of new symbols in 23.07.0</title>
+    <xi:include href="xml/api-index-23.07.0.xml"><xi:fallback /></xi:include>
+  </index>
+  <index id="api-index-23-08-0">
+    <title>Index of new symbols in 23.08.0</title>
+    <xi:include href="xml/api-index-23.08.0.xml"><xi:fallback /></xi:include>
+  </index>
+  <index id="api-index-24-12-0">
+    <title>Index of new symbols in 24.12.0</title>
+    <xi:include href="xml/api-index-24.12.0.xml"><xi:fallback /></xi:include>
+  </index>
+  <index id="api-index-25-02-0">
+    <title>Index of new symbols in 25.02.0</title>
+    <xi:include href="xml/api-index-25.02.0.xml"><xi:fallback /></xi:include>
+  </index>
+  <index id="api-index-25-06-0">
+    <title>Index of new symbols in 25.06.0</title>
+    <xi:include href="xml/api-index-25.06.0.xml"><xi:fallback /></xi:include>
+  </index>
+  <index id="api-index-25-08-0">
+    <title>Index of new symbols in 25.08.0</title>
+    <xi:include href="xml/api-index-25.08.0.xml"><xi:fallback /></xi:include>
+  </index>
+  <index id="api-index-25-10-0">
+    <title>Index of new symbols in 25.10.0</title>
+    <xi:include href="xml/api-index-25.10.0.xml"><xi:fallback /></xi:include>
+  </index>
+  <index id="api-index-26-01-0">
+    <title>Index of new symbols in 26.01.0</title>
+    <xi:include href="xml/api-index-26.01.0.xml"><xi:fallback /></xi:include>
+  </index>
+
 
   <xi:include href="xml/annotation-glossary.xml"><xi:fallback /></xi:include>
 </book>

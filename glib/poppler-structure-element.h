@@ -95,6 +95,8 @@ typedef enum
  * @POPPLER_STRUCTURE_GET_TEXT_RECURSIVE: For non-leaf, non-content
  *    elements, recursively obtain the text from all the elements
  *    enclosed in the subtree.
+ *
+ * Flags used in poppler_structure_element_get_text().
  */
 typedef enum
 {

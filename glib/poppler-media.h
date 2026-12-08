@@ -54,6 +54,11 @@ G_BEGIN_DECLS
  */
 typedef gboolean (*PopplerMediaSaveFunc)(const gchar *buf, gsize count, gpointer data, GError **error);
 
+/**
+ * PopplerMedia:
+ *
+ * Since 25.06 this type supports g_autoptr.
+ */
 POPPLER_PUBLIC
 GType poppler_media_get_type(void);
 POPPLER_PUBLIC
