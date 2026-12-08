@@ -14,6 +14,20 @@ init:
 
 install:
 - ps: |
+    if ($env:TARGET -eq "windows-msvc2026_64-cl") {
+        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        $vs = & $vswhere -latest -products '*' -version '[18.0,19.0)' -property installationPath
+        if (-not $vs) { throw "Visual Studio 2026 not found" }
+
+        $setup = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
+        $process = Start-Process $setup -Wait -PassThru `
+            -WorkingDirectory $env:APPVEYOR_BUILD_FOLDER `
+            -ArgumentList "update --installPath `"$vs`" --quiet --norestart"
+        if ($process.ExitCode -ne 0) {
+            throw "Visual Studio update failed or requires a restart: $($process.ExitCode)"
+        }
+    }
+
     #use cmd to silence powershell behaviour for stderr
     & cmd /C "git clone -q --depth=1 https://invent.kde.org/packaging/craftmaster.git C:\CraftMaster\CraftMaster 2>&1"
     & cmd /C "git clone https://gitlab.freedesktop.org/poppler/test.git $env:APPVEYOR_BUILD_FOLDER/../test 2>&1"
