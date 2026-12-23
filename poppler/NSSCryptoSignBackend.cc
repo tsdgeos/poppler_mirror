@@ -24,6 +24,7 @@
 // Copyright 2026 Sune Stolborg Vuorela <sune@vuorela.dk>, work sponsored by the Direction Interministérielle du Numérique
 // Copyright 2026 John Cater <katre@henchmonkey.org>
 // Copyright 2026 Jan-Joost Spanjers <oss@hiberis.nl>
+// Copyright 2026 Nemanja Hiršl <nemhirsl@gmail.com>
 //
 //========================================================================
 
@@ -748,8 +749,6 @@ void NSSSignatureConfiguration::setNSSDir(const GooString &nssDir)
 
     setNssDirCalled = true;
 
-    atexit(shutdownNss);
-
     bool initSuccess = false;
     if (!nssDir.empty()) {
         initSuccess = (NSS_Init(nssDir.c_str()) == SECSuccess);
@@ -778,6 +777,9 @@ void NSSSignatureConfiguration::setNSSDir(const GooString &nssDir)
         fprintf(stderr, "NSS_Init failed: %s\n", PR_ErrorToString(PORT_GetError(), PR_LANGUAGE_I_DEFAULT));
         NSS_NoDB_Init(nullptr);
     }
+
+    // After NSS_Init, to run before the static destructors of the modules
+    atexit(shutdownNss);
 }
 
 std::string NSSSignatureConfiguration::getNSSDir()
