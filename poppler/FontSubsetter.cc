@@ -612,7 +612,6 @@ Object FontSubsetter::createFontStreamFromData(std::vector<char> &&data, Ref &re
     XRef *xref = doc->getXRef();
 
     auto streamDict = std::make_unique<Dict>(xref);
-    streamDict->set("Length", Object(static_cast<long long>(data.size())));
     if (!subtype.empty()) {
         streamDict->set("Subtype", Object::name(subtype));
     }
