@@ -48,8 +48,10 @@ static time_t getLocalTimeZoneOffset()
 
 time_t timegm(struct tm *tm)
 {
-    tm->tm_isdst = 0;
-    time_t t = mktime(tm);
+    // mktime() converts its argument to local time, which can be summer time
+    struct tm copy = *tm;
+    copy.tm_isdst = 0;
+    time_t t = mktime(&copy);
     if (t == -1)
         return t;
 
