@@ -857,7 +857,8 @@ GList *poppler_document_get_attachments(PopplerDocument *document)
         PopplerAttachment *attachment;
 
         const std::unique_ptr<FileSpec> emb_file = catalog->embeddedFile(i);
-        if (!emb_file->isOk() || !emb_file->getEmbeddedFile()->isOk()) {
+        const EmbFile *ef = emb_file->getEmbeddedFile();
+        if (!ef || !ef->isOk()) {
             continue;
         }
 
