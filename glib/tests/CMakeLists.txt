@@ -6,12 +6,19 @@ set(poppler_check_text_SRCS
 poppler_add_test(poppler-check-text BUILD_GTK_TESTS ${poppler_check_text_SRCS})
 add_test(poppler-check-text ${EXECUTABLE_OUTPUT_PATH}/poppler-check-text)
 
+set(poppler_check_media_SRCS
+  check_media.c
+)
+poppler_add_test(poppler-check-media BUILD_GTK_TESTS ${poppler_check_media_SRCS})
+add_test(poppler-check-media ${EXECUTABLE_OUTPUT_PATH}/poppler-check-media)
+
 set(poppler_check_bb_SRCS
   check_bb.c
 )
 poppler_add_test(poppler-check-bb BUILD_GTK_TESTS ${poppler_check_bb_SRCS})
 
 target_link_libraries(poppler-check-text poppler-glib PkgConfig::GTK3)
+target_link_libraries(poppler-check-media poppler-glib PkgConfig::GTK3)
 target_link_libraries(poppler-check-bb poppler-glib PkgConfig::GTK3)
 
 macro(GLIB_ADD_BBTEST arg1)

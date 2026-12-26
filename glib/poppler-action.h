@@ -331,7 +331,7 @@ struct _PopplerActionMovie
  * @type: action type (%POPPLER_ACTION_RENDITION)
  * @title: action title
  * @op: operation
- * @media: media
+ * @media: media, or %NULL if the action has no media to play
  *
  * Play multimedia content.
  *

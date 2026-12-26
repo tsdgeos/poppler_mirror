@@ -550,8 +550,10 @@ static void build_reset_form(PopplerAction *action, const LinkResetForm *link)
 static void build_rendition(PopplerAction *action, const LinkRendition *link)
 {
     action->rendition.op = link->getOperation();
-    if (link->getMedia()) {
-        action->rendition.media = _poppler_media_new(link->getMedia());
+    const MediaRendition *media = link->getMedia();
+    // A rendition may have neither an embedded file nor a file name, even if it is valid
+    if (media && (media->getIsEmbedded() || media->getFileName())) {
+        action->rendition.media = _poppler_media_new(media);
     }
     // TODO: annotation reference
 }
