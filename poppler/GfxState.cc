@@ -56,6 +56,7 @@
 #include <cstddef>
 #include <cmath>
 #include <cstring>
+#include <string_view>
 #include "goo/gmem.h"
 #include "Error.h"
 #include "Object.h"
@@ -1724,9 +1725,19 @@ std::unique_ptr<GfxICCBasedColorSpace> GfxICCBasedColorSpace::copyAsOwnType() co
     cs->profile = profile;
     cs->transform = transform;
     cs->lineTransform = lineTransform;
+    cs->isSRGB = isSRGB;
 #endif
     return cs;
 }
+
+#if USE_CMS
+// The sRGB profile that most files use has a fixed size, and its description at a fixed position
+static bool isUsualSRGBProfile(const std::vector<unsigned char> &profile)
+{
+    static constexpr std::string_view description = "sRGB IEC61966-2.1";
+    return profile.size() == 3144 && memcmp(profile.data() + 400, description.data(), description.size()) == 0;
+}
+#endif
 
 std::unique_ptr<GfxColorSpace> GfxICCBasedColorSpace::parse(const Array &arr, OutputDev *out, GfxState *state, int recursion)
 {
@@ -1819,6 +1830,7 @@ std::unique_ptr<GfxColorSpace> GfxICCBasedColorSpace::parse(const Array &arr, Ou
     if (!hp) {
         error(errSyntaxWarning, -1, "read ICCBased color space profile error");
     } else {
+        cs->isSRGB = isUsualSRGBProfile(profBuf);
         cs->buildTransforms(state);
     }
     // put this colorSpace into cache
@@ -1851,7 +1863,10 @@ void GfxICCBasedColorSpace::buildTransforms(GfxState *state)
     } else {
         transform = std::make_shared<GfxColorTransform>(transformA, cmsIntent, cst, dcst);
     }
-    if (dcst == PT_RGB || dcst == PT_CMYK) {
+    if (isSRGB && dhp == GfxState::sRGBProfile() && alt->getMode() == csDeviceRGB) {
+        // sRGB to sRGB: image lines can use the alternate color space
+        lineTransform = nullptr;
+    } else if (dcst == PT_RGB || dcst == PT_CMYK) {
         // create line transform only when the display is RGB type color space
         if ((transformA = cmsCreateTransform(profile.get(), CHANNELS_SH(nComps) | BYTES_SH(1), dhp.get(), (dcst == PT_RGB) ? TYPE_RGB_8 : TYPE_CMYK_8, cmsIntent, LCMS_FLAGS)) == nullptr) {
             error(errSyntaxWarning, -1, "Can't create transform");

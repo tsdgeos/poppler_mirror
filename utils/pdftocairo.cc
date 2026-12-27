@@ -1119,7 +1119,7 @@ int main(int argc, char *argv[])
             exit(4);
         }
     } else {
-        profile = make_GfxLCMSProfilePtr(cmsCreate_sRGBProfile());
+        profile = GfxState::sRGBProfile();
     }
 #endif
 

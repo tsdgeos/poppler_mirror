@@ -632,6 +632,7 @@ private:
     int getIntent() { return (transform != nullptr) ? transform->getIntent() : 0; }
     std::shared_ptr<GfxColorTransform> transform;
     std::shared_ptr<GfxColorTransform> lineTransform; // color transform for line
+    bool isSRGB = false; // whether the profile is the usual sRGB profile
     mutable std::map<unsigned int, unsigned int> cmsCache;
 #endif
 };
