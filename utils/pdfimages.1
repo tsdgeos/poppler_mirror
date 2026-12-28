@@ -26,7 +26,7 @@ is the image type (.ppm, .pbm, .png, .tif, .jpg, jp2, jb2e, or jb2g).  If
 is \(aq\-\(aq, it reads the PDF file from standard input.
 .PP
 The default output format is PBM (for monochrome images) or PPM for
-non-monochrome. The \-png or \-tiff options change to default output
+non-monochrome. The \-png or \-tiff options change the default output
 to PNG or TIFF respectively. If both \-png and \-tiff are specified,
 CMYK images will be written as TIFF and all other images will be
 written as PNG. In addition the \-j, \-jp2, and \-jbig2 options will
@@ -203,17 +203,24 @@ ccitt - CCITT Group 3 or Group 4 Fax
 the image dictionary object ID (number and generation)
 .TP
 .B x\-ppi
-The horizontal resolution of the image (in pixels per inch) when rendered on the pdf page.
+The horizontal resolution of the image (in pixels per inch) when rendered on the PDF page.
 .TP
 .B y\-ppi
-The vertical resolution of the image (in pixels per inch) when rendered on the pdf page.
+The vertical resolution of the image (in pixels per inch) when rendered on the PDF page.
 .TP
 .B size
-The size of the embedded image in the pdf file. The following suffixes are used: 'B' bytes, 'K' kilobytes, 'M' megabytes, and 'G' gigabytes.
+The size of the embedded image in the PDF file. The following suffixes are used: 'B' bytes, 'K' kilobytes, 'M' megabytes, and 'G' gigabytes.
 .TP
 .B ratio
 The compression ratio of the embedded image.
 .RE
+.TP
+.B \-store-ppi
+Store in PNG and TIFF files the resolution (pixel density) at which the images
+are rendered on the PDF page (see x\-ppi and y\-ppi above). Otherwise, the
+fixed 72 ppi value is stored for backward compatibility.
+Native formats are currently always dumped as is, so their metadata might be
+missing or differ from how the images are rendered.
 .TP
 .BI \-opw " password"
 Specify the owner password for the PDF file.  Providing this will

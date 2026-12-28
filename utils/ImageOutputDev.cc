@@ -63,6 +63,7 @@ ImageOutputDev::ImageOutputDev(char *fileRootA, bool pageNamesA, bool listImages
     }
     outputPNG = false;
     outputTiff = false;
+    storePPI = false;
     dumpJPEG = false;
     dumpJP2 = false;
     dumpJBIG2 = false;
@@ -122,6 +123,16 @@ static void printNumber(double d)
     } else {
         printf("%4.0f", d);
     }
+}
+
+std::array<double, 2> ImageOutputDev::getResolution(const GfxState *state, int width, int height)
+{
+    const std::array<double, 6> &mat = state->getCTM();
+    double width2 = sqrt(mat[0] * mat[0] + mat[1] * mat[1]);
+    double height2 = sqrt(mat[2] * mat[2] + mat[3] * mat[3]);
+    double xppi = fabs(width * 72.0 / width2);
+    double yppi = fabs(height * 72.0 / height2);
+    return { xppi, yppi };
 }
 
 void ImageOutputDev::listImage(GfxState *state, Object *ref, Stream *str, int width, int height, GfxImageColorMap *colorMap, bool interpolate, bool inlineImg, ImageType imageType)
@@ -233,11 +244,9 @@ void ImageOutputDev::listImage(GfxState *state, Object *ref, Stream *str, int wi
         printf("[none]     ");
     }
 
-    const std::array<double, 6> &mat = state->getCTM();
-    double width2 = sqrt(mat[0] * mat[0] + mat[1] * mat[1]);
-    double height2 = sqrt(mat[2] * mat[2] + mat[3] * mat[3]);
-    double xppi = fabs(width * 72.0 / width2);
-    double yppi = fabs(height * 72.0 / height2);
+    auto res = getResolution(state, width, height);
+    double xppi = res[0];
+    double yppi = res[1];
     if (xppi < 1.0) {
         printf("%5.3f ", xppi);
     } else {
@@ -370,7 +379,7 @@ void ImageOutputDev::writeRawImage(Stream *str, const char *ext)
     fclose(f);
 }
 
-void ImageOutputDev::writeImageFile(ImgWriter *writer, ImageFormat format, const char *ext, Stream *str, int width, int height, GfxImageColorMap *colorMap)
+void ImageOutputDev::writeImageFile(ImgWriter *writer, ImageFormat format, const char *ext, Stream *str, int width, int height, double hDPI, double vDPI, GfxImageColorMap *colorMap)
 {
     FILE *f = nullptr; /* squelch bogus compiler warning */
     ImageStream *imgStr = nullptr;
@@ -391,7 +400,7 @@ void ImageOutputDev::writeImageFile(ImgWriter *writer, ImageFormat format, const
             return;
         }
 
-        if (!writer->init(f, width, height, 72, 72)) {
+        if (!writer->init(f, width, height, hDPI, vDPI)) {
             error(errIO, -1, "Error writing '{0:s}'", fileName);
             errorCode = 2;
             return;
@@ -550,13 +559,22 @@ void ImageOutputDev::writeImageFile(ImgWriter *writer, ImageFormat format, const
     }
 }
 
-void ImageOutputDev::writeImage(GfxState * /*state*/, Object * /*ref*/, Stream *str, int width, int height, GfxImageColorMap *colorMap, bool inlineImg)
+void ImageOutputDev::writeImage(GfxState *state, Object * /*ref*/, Stream *str, int width, int height, GfxImageColorMap *colorMap, bool inlineImg)
 {
     ImageFormat format;
 
     if (inlineImg) {
         // Record the stream. This determines the size.
         getInlineImageLength(str, width, height, colorMap);
+    }
+
+    // default resolution for backward compatibility
+    double hDPI = 72;
+    double vDPI = 72;
+    if (storePPI) {
+        auto res = getResolution(state, width, height);
+        hDPI = res[0];
+        vDPI = res[1];
     }
 
     if (dumpJPEG && str->getKind() == strDCT) {
@@ -654,7 +672,7 @@ void ImageOutputDev::writeImage(GfxState * /*state*/, Object * /*ref*/, Stream *
             format = imgRGB;
         }
 
-        writeImageFile(writer, format, "png", str, width, height, colorMap);
+        writeImageFile(writer, format, "png", str, width, height, hDPI, vDPI, colorMap);
 
         delete writer;
 #endif
@@ -682,7 +700,7 @@ void ImageOutputDev::writeImage(GfxState * /*state*/, Object * /*ref*/, Stream *
             format = imgRGB;
         }
 
-        writeImageFile(writer, format, "tif", str, width, height, colorMap);
+        writeImageFile(writer, format, "tif", str, width, height, hDPI, vDPI, colorMap);
 
         delete writer;
 #endif
@@ -698,7 +716,7 @@ void ImageOutputDev::writeImage(GfxState * /*state*/, Object * /*ref*/, Stream *
             format = imgRGB;
         }
 
-        writeImageFile(writer, format, format == imgRGB ? "ppm" : "pbm", str, width, height, colorMap);
+        writeImageFile(writer, format, format == imgRGB ? "ppm" : "pbm", str, width, height, hDPI, vDPI, colorMap);
 
         delete writer;
     }
