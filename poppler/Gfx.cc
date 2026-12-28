@@ -3291,6 +3291,11 @@ void Gfx::doRadialShFill(GfxRadialShading *shading)
     }
 }
 
+static bool gouraudOutsideClip(double x0, double y0, double x1, double y1, double x2, double y2, const PDFRectangle &clipBox)
+{
+    return std::max({ x0, x1, x2 }) < clipBox.x1 || std::min({ x0, x1, x2 }) > clipBox.x2 || std::max({ y0, y1, y2 }) < clipBox.y1 || std::min({ y0, y1, y2 }) > clipBox.y2;
+}
+
 void Gfx::doGouraudTriangleShFill(GfxGouraudTriangleShading *shading)
 {
     double x0, y0, x1, y1, x2, y2;
@@ -3333,10 +3338,31 @@ void Gfx::doGouraudTriangleShFill(GfxGouraudTriangleShading *shading)
         // Note that using this code in for parameterized shadings might be
         // correct in circumstances (namely if the function is linear in the actual
         // triangle), but in general, it will simply be wrong.
+        const double smallTriangleThreshold = out->gouraudSmallTriangleThreshold();
+        const int nComps = shading->getColorSpace()->getNComps();
         GfxColor color0, color1, color2;
         for (i = 0; i < shading->getNTriangles(); ++i) {
             shading->getTriangle(i, &x0, &y0, &color0, &x1, &y1, &color1, &x2, &y2, &color2);
-            gouraudFillTriangle(x0, y0, &color0, x1, y1, &color1, x2, y2, &color2, shading->getColorSpace()->getNComps(), 0, reusablePath.get(), clipBox);
+            if (gouraudOutsideClip(x0, y0, x1, y1, x2, y2, clipBox)) {
+                continue;
+            }
+            int maxDepth = gouraudMaxDepth;
+            if (smallTriangleThreshold > 0.0) {
+                double dx0, dy0, dx1, dy1, dx2, dy2;
+                state->transform(x0, y0, &dx0, &dy0);
+                state->transform(x1, y1, &dx1, &dy1);
+                state->transform(x2, y2, &dx2, &dy2);
+                const double devWidth = std::max({ dx0, dx1, dx2 }) - std::min({ dx0, dx1, dx2 });
+                const double devHeight = std::max({ dy0, dy1, dy2 }) - std::min({ dy0, dy1, dy2 });
+                const double devExtent = std::max(devWidth, devHeight);
+                if (std::isfinite(devExtent)) {
+                    maxDepth = 0;
+                    for (double extent = devExtent; extent > smallTriangleThreshold && maxDepth < gouraudMaxDepth; extent *= 0.5) {
+                        ++maxDepth;
+                    }
+                }
+            }
+            gouraudFillTriangle(x0, y0, &color0, x1, y1, &color1, x2, y2, &color2, nComps, 0, maxDepth, reusablePath.get(), clipBox);
         }
     }
 }
@@ -3346,12 +3372,8 @@ void Gfx::doGouraudTriangleShFill(GfxGouraudTriangleShading *shading)
         error(errSyntaxError, -1, message);                                                                                                                                                                                                    \
     }
 
-static bool gouraudOutsideClip(double x0, double y0, double x1, double y1, double x2, double y2, const PDFRectangle &clipBox)
-{
-    return std::max({ x0, x1, x2 }) < clipBox.x1 || std::min({ x0, x1, x2 }) > clipBox.x2 || std::max({ y0, y1, y2 }) < clipBox.y1 || std::min({ y0, y1, y2 }) > clipBox.y2;
-}
-
-void Gfx::gouraudFillTriangle(double x0, double y0, GfxColor *color0, double x1, double y1, GfxColor *color1, double x2, double y2, GfxColor *color2, int nComps, int depth, GfxState::ReusablePathIterator *path, const PDFRectangle &clipBox)
+void Gfx::gouraudFillTriangle(double x0, double y0, GfxColor *color0, double x1, double y1, GfxColor *color1, double x2, double y2, GfxColor *color2, int nComps, int depth, int maxDepth, GfxState::ReusablePathIterator *path,
+                              const PDFRectangle &clipBox)
 {
     double x01, y01, x12, y12, x20, y20;
     GfxColor color01, color12, color20;
@@ -3368,8 +3390,16 @@ void Gfx::gouraudFillTriangle(double x0, double y0, GfxColor *color0, double x1,
             break;
         }
     }
-    if (i == nComps || depth == gouraudMaxDepth) {
-        state->setFillColor(*color0);
+    if (i == nComps || depth == maxDepth) {
+        if (i < nComps && maxDepth < gouraudMaxDepth) {
+            GfxColor meanColor = {};
+            for (int j = 0; j < nComps; ++j) {
+                meanColor.c[j] = static_cast<GfxColorComp>((static_cast<int64_t>(color0->c[j]) + static_cast<int64_t>(color1->c[j]) + static_cast<int64_t>(color2->c[j])) / 3);
+            }
+            state->setFillColor(meanColor);
+        } else {
+            state->setFillColor(*color0);
+        }
         out->updateFillColor(state);
 
         path->reset();
@@ -3400,10 +3430,10 @@ void Gfx::gouraudFillTriangle(double x0, double y0, GfxColor *color0, double x1,
             color12.c[i] = safeAverage(color1->c[i], color2->c[i]);
             color20.c[i] = safeAverage(color2->c[i], color0->c[i]);
         }
-        gouraudFillTriangle(x0, y0, color0, x01, y01, &color01, x20, y20, &color20, nComps, depth + 1, path, clipBox);
-        gouraudFillTriangle(x01, y01, &color01, x1, y1, color1, x12, y12, &color12, nComps, depth + 1, path, clipBox);
-        gouraudFillTriangle(x01, y01, &color01, x12, y12, &color12, x20, y20, &color20, nComps, depth + 1, path, clipBox);
-        gouraudFillTriangle(x20, y20, &color20, x12, y12, &color12, x2, y2, color2, nComps, depth + 1, path, clipBox);
+        gouraudFillTriangle(x0, y0, color0, x01, y01, &color01, x20, y20, &color20, nComps, depth + 1, maxDepth, path, clipBox);
+        gouraudFillTriangle(x01, y01, &color01, x1, y1, color1, x12, y12, &color12, nComps, depth + 1, maxDepth, path, clipBox);
+        gouraudFillTriangle(x01, y01, &color01, x12, y12, &color12, x20, y20, &color20, nComps, depth + 1, maxDepth, path, clipBox);
+        gouraudFillTriangle(x20, y20, &color20, x12, y12, &color12, x2, y2, color2, nComps, depth + 1, maxDepth, path, clipBox);
     }
 }
 void Gfx::gouraudFillTriangle(double x0, double y0, double color0, double x1, double y1, double color1, double x2, double y2, double color2, double refineColorThreshold, int depth, GfxGouraudTriangleShading *shading,
