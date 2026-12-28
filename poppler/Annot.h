@@ -1019,7 +1019,7 @@ private:
 // AnnotLink
 //------------------------------------------------------------------------
 
-class AnnotLink : public Annot
+class POPPLER_PRIVATE_EXPORT AnnotLink : public Annot
 {
 public:
     enum AnnotLinkEffect
@@ -1408,7 +1408,7 @@ private:
 // AnnotFileAttachment
 //------------------------------------------------------------------------
 
-class AnnotFileAttachment : public AnnotMarkup
+class POPPLER_PRIVATE_EXPORT AnnotFileAttachment : public AnnotMarkup
 {
 public:
     AnnotFileAttachment(PDFDoc *docA, const PDFRectangle &rect, const GooString &filename);
@@ -1435,7 +1435,7 @@ private:
 // AnnotSound
 //------------------------------------------------------------------------
 
-class AnnotSound : public AnnotMarkup
+class POPPLER_PRIVATE_EXPORT AnnotSound : public AnnotMarkup
 {
 public:
     AnnotSound(PDFDoc *docA, const PDFRectangle &rect, const Sound &soundA);
@@ -1520,7 +1520,7 @@ private:
 // Annot3D
 //------------------------------------------------------------------------
 
-class Annot3D : public Annot
+class POPPLER_PRIVATE_EXPORT Annot3D : public Annot
 {
     class Activation
     {

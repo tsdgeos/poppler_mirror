@@ -446,7 +446,7 @@ private:
 // FormFieldButton
 //------------------------------------------------------------------------
 
-class FormFieldButton : public FormField
+class POPPLER_PRIVATE_EXPORT FormFieldButton : public FormField
 {
 public:
     FormFieldButton(PDFDoc *docA, Object &&dict, Ref ref, FormField *parent, std::set<int> *usedParents);
@@ -545,7 +545,7 @@ protected:
 // FormFieldChoice
 //------------------------------------------------------------------------
 
-class FormFieldChoice : public FormField
+class POPPLER_PRIVATE_EXPORT FormFieldChoice : public FormField
 {
 public:
     FormFieldChoice(PDFDoc *docA, Object &&aobj, Ref ref, FormField *parent, std::set<int> *usedParents);
