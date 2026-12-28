@@ -246,6 +246,9 @@ public:
 
     // Called to prepare this output dev for rendering CairoType3Font.
     void startType3Render(XRef *xref);
+    // Called after rendering. The font owns this output dev, so it must not
+    // keep a reference to the font, that the glyph may have shown.
+    void endType3Render();
 
     void setCairo(cairo_t *cr);
     // Collects the text of the page in @text while rendering. The

@@ -734,6 +734,12 @@ void CairoOutputDev::startType3Render(XRef *xrefA)
     }
 }
 
+void CairoOutputDev::endType3Render()
+{
+    setCairo(nullptr);
+    currentFont = nullptr;
+}
+
 void CairoOutputDev::saveState(GfxState * /*state*/)
 {
     LOG(printf("save\n"));
