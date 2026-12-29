@@ -242,6 +242,8 @@ void TestForms::testSetAppearanceText()
     }
 
     QCOMPARE(nTextForms, 5);
+
+    qDeleteAll(forms);
 }
 
 void TestForms::testUnicodeFieldAttributes()
