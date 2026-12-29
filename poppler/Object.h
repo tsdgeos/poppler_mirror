@@ -148,7 +148,7 @@ public:
 
     explicit Object(long long int64gA) : type { objInt64 }, data { int64gA } { }
 
-    explicit Object(std::unique_ptr<Array> arrayA) : type { objArray }, data { std::shared_ptr<Array>(std::move(arrayA)) } { }
+    explicit Object(std::unique_ptr<Array> &&arrayA) : type { objArray }, data { std::shared_ptr<Array>(std::move(arrayA)) } { }
 
     explicit Object(std::unique_ptr<Dict> &&dictA) : type { objDict }, data { std::shared_ptr<Dict>(std::move(dictA)) } { }
 
@@ -366,10 +366,20 @@ public:
         OBJECT_TYPE_CHECK(objArray);
         return std::get<std::shared_ptr<Array>>(data).get();
     }
+    Array *getIfArray() const
+    {
+        CHECK_NOT_DEAD;
+        return type == objArray ? std::get<std::shared_ptr<Array>>(data).get() : nullptr;
+    }
     Dict *getDict() const
     {
         OBJECT_TYPE_CHECK(objDict);
         return std::get<std::shared_ptr<Dict>>(data).get();
+    }
+    Dict *getIfDict() const
+    {
+        CHECK_NOT_DEAD;
+        return type == objDict ? std::get<std::shared_ptr<Dict>>(data).get() : nullptr;
     }
     Stream *getStream() const
     {
@@ -407,10 +417,6 @@ public:
         return type == objInt ? std::get<int>(data) : std::get<long long>(data);
     }
 
-    // Array accessors.
-    int arrayGetLength() const;
-    Object arrayGet(int i, int recursion) const;
-
     // Dict accessors.
     int dictGetLength() const;
     void dictAdd(std::string_view key, Object &&val);
@@ -418,7 +424,6 @@ public:
     void dictRemove(std::string_view key);
     Object dictLookup(std::string_view key, int recursion = 0) const;
     const Object &dictLookupNF(std::string_view key) const;
-    Object dictGetVal(int i) const;
 
     // Output.
     const char *getTypeName() const;

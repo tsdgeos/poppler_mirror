@@ -4099,6 +4099,32 @@ void SplashOutputDev::setSoftMask(GfxState * /*state*/, const std::array<double,
     if (yMax > softMask->getHeight() - ty) {
         yMax = softMask->getHeight() - ty;
     }
+    // the bitmap mode and layout are fixed for the whole group, so work out
+    // the pixel stride once rather than re-deriving it for every pixel
+    const SplashColorMode tMode = tBitmap->getMode();
+    const int tRowSize = tBitmap->getRowSize();
+    unsigned char *const tData = tBitmap->getDataPtr();
+    int tPixBytes = 0;
+    if (tData) {
+        switch (tMode) {
+        case splashModeMono1:
+            break;
+        case splashModeMono8:
+            tPixBytes = 1;
+            break;
+        case splashModeRGB8:
+        case splashModeBGR8:
+            tPixBytes = 3;
+            break;
+        case splashModeXBGR8:
+        case splashModeCMYK8:
+            tPixBytes = 4;
+            break;
+        case splashModeDeviceN8:
+            tPixBytes = SPOT_NCOMPS + 4;
+            break;
+        }
+    }
     for (y = 0; y < yMax; ++y) {
         for (x = 0; x < xMax; ++x) {
             if (alpha) {
@@ -4110,21 +4136,29 @@ void SplashOutputDev::setSoftMask(GfxState * /*state*/, const std::array<double,
                     p[x] = tBitmap->getAlpha(x, y);
                 }
             } else {
-                tBitmap->getPixel(x, y, color);
+                const unsigned char *q;
+                if (tPixBytes > 0) {
+                    q = tData + y * tRowSize + tPixBytes * x;
+                } else {
+                    tBitmap->getPixel(x, y, color);
+                    q = color;
+                }
                 // convert to luminosity
-                switch (tBitmap->getMode()) {
+                switch (tMode) {
                 case splashModeMono1:
                 case splashModeMono8:
-                    lum = color[0] / 255.0;
+                    lum = q[0] / 255.0;
                     break;
                 case splashModeXBGR8:
-                case splashModeRGB8:
                 case splashModeBGR8:
-                    lum = (0.3 / 255.0) * color[0] + (0.59 / 255.0) * color[1] + (0.11 / 255.0) * color[2];
+                    lum = (0.3 / 255.0) * q[2] + (0.59 / 255.0) * q[1] + (0.11 / 255.0) * q[0];
+                    break;
+                case splashModeRGB8:
+                    lum = (0.3 / 255.0) * q[0] + (0.59 / 255.0) * q[1] + (0.11 / 255.0) * q[2];
                     break;
                 case splashModeCMYK8:
                 case splashModeDeviceN8:
-                    lum = (1 - color[3] / 255.0) - (0.3 / 255.0) * color[0] - (0.59 / 255.0) * color[1] - (0.11 / 255.0) * color[2];
+                    lum = (1 - q[3] / 255.0) - (0.3 / 255.0) * q[0] - (0.59 / 255.0) * q[1] - (0.11 / 255.0) * q[2];
                     if (lum < 0) {
                         lum = 0;
                     }

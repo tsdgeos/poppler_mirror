@@ -72,6 +72,10 @@ set (pdf_fullrewrite_SRCS
 add_executable(pdf-fullrewrite ${pdf_fullrewrite_SRCS})
 target_link_libraries(pdf-fullrewrite poppler)
 
+add_executable(date-info-test date-info-test.cc)
+target_link_libraries(date-info-test poppler)
+add_test(NAME date-info-test COMMAND date-info-test)
+
 # Tests for the image embedding API.
 if(ENABLE_LIBPNG OR ENABLE_LIBJPEG)
   set(image_embedding_SRCS

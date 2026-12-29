@@ -508,6 +508,7 @@ set(poppler_SRCS
   goo/JpegWriter.h
   goo/NetPBMWriter.h
   goo/PNGWriter.h
+  goo/ScopeGuard.h
   goo/TiffWriter.h
   fofi/FoFiBase.h
   fofi/FoFiEncodings.h

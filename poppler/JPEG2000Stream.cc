@@ -261,7 +261,7 @@ void JPXStream::init()
 
     bool indexed = false;
     if (cspace.isArrayOfLengthAtLeast(1)) {
-        const Object cstype = cspace.arrayGet(0);
+        const Object cstype = cspace.getArray()->get(0);
         if (cstype.isName("Indexed")) {
             indexed = true;
         }

@@ -632,6 +632,7 @@ private:
     int getIntent() { return (transform != nullptr) ? transform->getIntent() : 0; }
     std::shared_ptr<GfxColorTransform> transform;
     std::shared_ptr<GfxColorTransform> lineTransform; // color transform for line
+    bool isSRGB = false; // whether the profile is the usual sRGB profile
     mutable std::map<unsigned int, unsigned int> cmsCache;
 #endif
 };
@@ -839,7 +840,7 @@ private:
 // GfxTilingPattern
 //------------------------------------------------------------------------
 
-class GfxTilingPattern : public GfxPattern
+class POPPLER_PRIVATE_EXPORT GfxTilingPattern : public GfxPattern
 {
 public:
     static std::unique_ptr<GfxTilingPattern> parse(Object *patObj, int patternRefNum);
@@ -852,7 +853,7 @@ public:
     const std::array<double, 4> &getBBox() const { return bbox; }
     double getXStep() const { return xStep; }
     double getYStep() const { return yStep; }
-    Dict *getResDict() { return resDict.isDict() ? resDict.getDict() : nullptr; }
+    Dict *getResDict() { return resDict.getIfDict(); }
     const std::array<double, 6> &getMatrix() const { return matrix; }
     Object *getContentStream() { return &contentStream; }
 
@@ -1024,7 +1025,7 @@ private:
 // GfxAxialShading
 //------------------------------------------------------------------------
 
-class GfxAxialShading : public GfxUnivariateShading
+class POPPLER_PRIVATE_EXPORT GfxAxialShading : public GfxUnivariateShading
 {
 public:
     GfxAxialShading(double x0A, double y0A, double x1A, double y1A, double t0A, double t1A, std::vector<std::unique_ptr<Function>> &&funcsA, bool extend0A, bool extend1A);
@@ -1055,7 +1056,7 @@ private:
 // GfxRadialShading
 //------------------------------------------------------------------------
 
-class GfxRadialShading : public GfxUnivariateShading
+class POPPLER_PRIVATE_EXPORT GfxRadialShading : public GfxUnivariateShading
 {
 public:
     GfxRadialShading(double x0A, double y0A, double r0A, double x1A, double y1A, double r1A, double t0A, double t1A, std::vector<std::unique_ptr<Function>> &&funcsA, bool extend0A, bool extend1A);

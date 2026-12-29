@@ -56,6 +56,7 @@
 #include <cstddef>
 #include <cmath>
 #include <cstring>
+#include <string_view>
 #include "goo/gmem.h"
 #include "Error.h"
 #include "Object.h"
@@ -270,7 +271,7 @@ std::unique_ptr<GfxColorSpace> GfxColorSpace::parse(GfxResources *res, Object *c
         error(errSyntaxWarning, -1, "Bad color space '{0:r}'", &csName);
 
     } else if (csObj->isArrayOfLengthAtLeast(1)) {
-        obj1 = csObj->arrayGet(0);
+        obj1 = csObj->getArray()->get(0);
         if (obj1.isName("DeviceGray") || obj1.isName("G")) {
             if (res != nullptr) {
                 Object objCS = res->lookupColorSpace("DefaultGray");
@@ -736,15 +737,17 @@ std::unique_ptr<GfxColorSpace> GfxCalGrayColorSpace::parse(const Array &arr, Gfx
     auto cs = std::make_unique<GfxCalGrayColorSpace>();
     obj2 = obj1.dictLookup("WhitePoint");
     if (obj2.isArrayOfLength(3)) {
-        cs->whiteX = obj2.arrayGet(0).getNumWithDefaultValue(1);
-        cs->whiteY = obj2.arrayGet(1).getNumWithDefaultValue(1);
-        cs->whiteZ = obj2.arrayGet(2).getNumWithDefaultValue(1);
+        const Array *whitePointArray = obj2.getArray();
+        cs->whiteX = whitePointArray->get(0).getNumWithDefaultValue(1);
+        cs->whiteY = whitePointArray->get(1).getNumWithDefaultValue(1);
+        cs->whiteZ = whitePointArray->get(2).getNumWithDefaultValue(1);
     }
     obj2 = obj1.dictLookup("BlackPoint");
     if (obj2.isArrayOfLength(3)) {
-        cs->blackX = obj2.arrayGet(0).getNumWithDefaultValue(0);
-        cs->blackY = obj2.arrayGet(1).getNumWithDefaultValue(0);
-        cs->blackZ = obj2.arrayGet(2).getNumWithDefaultValue(0);
+        const Array *blackPointArray = obj2.getArray();
+        cs->blackX = blackPointArray->get(0).getNumWithDefaultValue(0);
+        cs->blackY = blackPointArray->get(1).getNumWithDefaultValue(0);
+        cs->blackZ = blackPointArray->get(2).getNumWithDefaultValue(0);
     }
 
     cs->gamma = obj1.dictLookup("Gamma").getNumWithDefaultValue(1);
@@ -1109,26 +1112,30 @@ std::unique_ptr<GfxColorSpace> GfxCalRGBColorSpace::parse(const Array &arr, GfxS
     auto cs = std::make_unique<GfxCalRGBColorSpace>();
     obj2 = obj1.dictLookup("WhitePoint");
     if (obj2.isArrayOfLength(3)) {
-        cs->whiteX = obj2.arrayGet(0).getNumWithDefaultValue(1);
-        cs->whiteY = obj2.arrayGet(1).getNumWithDefaultValue(1);
-        cs->whiteZ = obj2.arrayGet(2).getNumWithDefaultValue(1);
+        const Array *whitePointArray = obj2.getArray();
+        cs->whiteX = whitePointArray->get(0).getNumWithDefaultValue(1);
+        cs->whiteY = whitePointArray->get(1).getNumWithDefaultValue(1);
+        cs->whiteZ = whitePointArray->get(2).getNumWithDefaultValue(1);
     }
     obj2 = obj1.dictLookup("BlackPoint");
     if (obj2.isArrayOfLength(3)) {
-        cs->blackX = obj2.arrayGet(0).getNumWithDefaultValue(0);
-        cs->blackY = obj2.arrayGet(1).getNumWithDefaultValue(0);
-        cs->blackZ = obj2.arrayGet(2).getNumWithDefaultValue(0);
+        const Array *blackPointArray = obj2.getArray();
+        cs->blackX = blackPointArray->get(0).getNumWithDefaultValue(0);
+        cs->blackY = blackPointArray->get(1).getNumWithDefaultValue(0);
+        cs->blackZ = blackPointArray->get(2).getNumWithDefaultValue(0);
     }
     obj2 = obj1.dictLookup("Gamma");
     if (obj2.isArrayOfLength(3)) {
-        cs->gammaR = obj2.arrayGet(0).getNumWithDefaultValue(1);
-        cs->gammaG = obj2.arrayGet(1).getNumWithDefaultValue(1);
-        cs->gammaB = obj2.arrayGet(2).getNumWithDefaultValue(1);
+        const Array *gammaArray = obj2.getArray();
+        cs->gammaR = gammaArray->get(0).getNumWithDefaultValue(1);
+        cs->gammaG = gammaArray->get(1).getNumWithDefaultValue(1);
+        cs->gammaB = gammaArray->get(2).getNumWithDefaultValue(1);
     }
     obj2 = obj1.dictLookup("Matrix");
     if (obj2.isArrayOfLength(9)) {
+        const Array *matrixArray = obj2.getArray();
         for (i = 0; i < 9; ++i) {
-            Object obj3 = obj2.arrayGet(i);
+            Object obj3 = matrixArray->get(i);
             if (obj3.isNum()) [[likely]] {
                 cs->mat[i] = obj3.getNum();
             }
@@ -1452,22 +1459,25 @@ std::unique_ptr<GfxColorSpace> GfxLabColorSpace::parse(const Array &arr, GfxStat
     bool ok = true;
     obj2 = obj1.dictLookup("WhitePoint");
     if (obj2.isArrayOfLength(3)) {
-        cs->whiteX = obj2.arrayGet(0).getNum(&ok);
-        cs->whiteY = obj2.arrayGet(1).getNum(&ok);
-        cs->whiteZ = obj2.arrayGet(2).getNum(&ok);
+        const Array *whitePointArray = obj2.getArray();
+        cs->whiteX = whitePointArray->get(0).getNum(&ok);
+        cs->whiteY = whitePointArray->get(1).getNum(&ok);
+        cs->whiteZ = whitePointArray->get(2).getNum(&ok);
     }
     obj2 = obj1.dictLookup("BlackPoint");
     if (obj2.isArrayOfLength(3)) {
-        cs->blackX = obj2.arrayGet(0).getNum(&ok);
-        cs->blackY = obj2.arrayGet(1).getNum(&ok);
-        cs->blackZ = obj2.arrayGet(2).getNum(&ok);
+        const Array *blackPointArray = obj2.getArray();
+        cs->blackX = blackPointArray->get(0).getNum(&ok);
+        cs->blackY = blackPointArray->get(1).getNum(&ok);
+        cs->blackZ = blackPointArray->get(2).getNum(&ok);
     }
     obj2 = obj1.dictLookup("Range");
     if (obj2.isArrayOfLength(4)) {
-        cs->aMin = obj2.arrayGet(0).getNum(&ok);
-        cs->aMax = obj2.arrayGet(1).getNum(&ok);
-        cs->bMin = obj2.arrayGet(2).getNum(&ok);
-        cs->bMax = obj2.arrayGet(3).getNum(&ok);
+        const Array *rangeArray = obj2.getArray();
+        cs->aMin = rangeArray->get(0).getNum(&ok);
+        cs->aMax = rangeArray->get(1).getNum(&ok);
+        cs->bMin = rangeArray->get(2).getNum(&ok);
+        cs->bMax = rangeArray->get(3).getNum(&ok);
     }
 
     if (!ok) {
@@ -1715,9 +1725,19 @@ std::unique_ptr<GfxICCBasedColorSpace> GfxICCBasedColorSpace::copyAsOwnType() co
     cs->profile = profile;
     cs->transform = transform;
     cs->lineTransform = lineTransform;
+    cs->isSRGB = isSRGB;
 #endif
     return cs;
 }
+
+#if USE_CMS
+// The sRGB profile that most files use has a fixed size, and its description at a fixed position
+static bool isUsualSRGBProfile(const std::vector<unsigned char> &profile)
+{
+    static constexpr std::string_view description = "sRGB IEC61966-2.1";
+    return profile.size() == 3144 && memcmp(profile.data() + 400, description.data(), description.size()) == 0;
+}
+#endif
 
 std::unique_ptr<GfxColorSpace> GfxICCBasedColorSpace::parse(const Array &arr, OutputDev *out, GfxState *state, int recursion)
 {
@@ -1789,9 +1809,10 @@ std::unique_ptr<GfxColorSpace> GfxICCBasedColorSpace::parse(const Array &arr, Ou
     auto cs = std::make_unique<GfxICCBasedColorSpace>(nCompsA, std::move(altA), &iccProfileStreamA);
     obj2 = dict->lookup("Range");
     if (obj2.isArrayOfLength(2 * nCompsA)) {
+        const Array *rangeArray = obj2.getArray();
         for (i = 0; i < nCompsA; ++i) {
-            cs->rangeMin[i] = obj2.arrayGet(2 * i).getNumWithDefaultValue(0);
-            cs->rangeMax[i] = obj2.arrayGet(2 * i + 1).getNumWithDefaultValue(1);
+            cs->rangeMin[i] = rangeArray->get(2 * i).getNumWithDefaultValue(0);
+            cs->rangeMax[i] = rangeArray->get(2 * i + 1).getNumWithDefaultValue(1);
         }
     }
 
@@ -1809,6 +1830,7 @@ std::unique_ptr<GfxColorSpace> GfxICCBasedColorSpace::parse(const Array &arr, Ou
     if (!hp) {
         error(errSyntaxWarning, -1, "read ICCBased color space profile error");
     } else {
+        cs->isSRGB = isUsualSRGBProfile(profBuf);
         cs->buildTransforms(state);
     }
     // put this colorSpace into cache
@@ -1841,7 +1863,10 @@ void GfxICCBasedColorSpace::buildTransforms(GfxState *state)
     } else {
         transform = std::make_shared<GfxColorTransform>(transformA, cmsIntent, cst, dcst);
     }
-    if (dcst == PT_RGB || dcst == PT_CMYK) {
+    if (isSRGB && dhp == GfxState::sRGBProfile() && alt->getMode() == csDeviceRGB) {
+        // sRGB to sRGB: image lines can use the alternate color space
+        lineTransform = nullptr;
+    } else if (dcst == PT_RGB || dcst == PT_CMYK) {
         // create line transform only when the display is RGB type color space
         if ((transformA = cmsCreateTransform(profile.get(), CHANNELS_SH(nComps) | BYTES_SH(1), dhp.get(), (dcst == PT_RGB) ? TYPE_RGB_8 : TYPE_CMYK_8, cmsIntent, LCMS_FLAGS)) == nullptr) {
             error(errSyntaxWarning, -1, "Can't create transform");
@@ -2874,17 +2899,18 @@ std::unique_ptr<GfxColorSpace> GfxDeviceNColorSpace::parse(GfxResources *res, co
         return nullptr;
     }
     obj1 = arr.get(1);
-    if (!obj1.isArray()) {
+    const Array *namesArray = obj1.getIfArray();
+    if (!namesArray) {
         error(errSyntaxWarning, -1, "Bad DeviceN color space (names)");
         return nullptr;
     }
-    nCompsA = obj1.arrayGetLength();
+    nCompsA = namesArray->getLength();
     if (nCompsA > gfxColorMaxComps) {
         error(errSyntaxWarning, -1, "DeviceN color space with too many ({0:d} > {1:d}) components", nCompsA, gfxColorMaxComps);
         nCompsA = gfxColorMaxComps;
     }
     for (int i = 0; i < nCompsA; ++i) {
-        Object obj2 = obj1.arrayGet(i);
+        Object obj2 = namesArray->get(i);
         if (!obj2.isName()) {
             error(errSyntaxWarning, -1, "Bad DeviceN color space (names)");
             nCompsA = i;
@@ -2909,8 +2935,7 @@ std::unique_ptr<GfxColorSpace> GfxDeviceNColorSpace::parse(GfxResources *res, co
         }
         Dict *attribs = obj1.getDict();
         Object obj2 = attribs->lookup("Colorants");
-        if (obj2.isDict()) {
-            Dict *colorants = obj2.getDict();
+        if (Dict *colorants = obj2.getIfDict()) {
             for (int i = 0; i < colorants->getLength(); i++) {
                 Object obj3 = colorants->getVal(i);
                 if (obj3.isArray()) {
@@ -3218,8 +3243,9 @@ std::unique_ptr<GfxTilingPattern> GfxTilingPattern::parse(Object *patObj, int pa
     bboxA[2] = bboxA[3] = 1;
     obj1 = dict->lookup("BBox");
     if (obj1.isArrayOfLength(4)) {
+        const Array *bboxArray = obj1.getArray();
         for (i = 0; i < 4; ++i) {
-            Object obj2 = obj1.arrayGet(i);
+            Object obj2 = bboxArray->get(i);
             if (obj2.isNum()) {
                 bboxA[i] = obj2.getNum();
             }
@@ -3254,8 +3280,9 @@ std::unique_ptr<GfxTilingPattern> GfxTilingPattern::parse(Object *patObj, int pa
     matrixA[5] = 0;
     obj1 = dict->lookup("Matrix");
     if (obj1.isArrayOfLength(6)) {
+        const Array *matrixArray = obj1.getArray();
         for (i = 0; i < 6; ++i) {
-            Object obj2 = obj1.arrayGet(i);
+            Object obj2 = matrixArray->get(i);
             if (obj2.isNum()) {
                 matrixA[i] = obj2.getNum();
             }
@@ -3316,8 +3343,9 @@ std::unique_ptr<GfxShadingPattern> GfxShadingPattern::parse(GfxResources *res, O
     matrixA[5] = 0;
     obj1 = dict->lookup("Matrix");
     if (obj1.isArrayOfLength(6)) {
+        const Array *matrixArray = obj1.getArray();
         for (i = 0; i < 6; ++i) {
-            Object obj2 = obj1.arrayGet(i);
+            Object obj2 = matrixArray->get(i);
             if (obj2.isNum()) {
                 matrixA[i] = obj2.getNum();
             }
@@ -3447,11 +3475,11 @@ bool GfxShading::init(GfxResources *res, Dict *dict, OutputDev *out, GfxState *s
     }
     hasBackground = false;
     obj1 = dict->lookup("Background");
-    if (obj1.isArray()) {
-        if (obj1.arrayGetLength() == colorSpace->getNComps()) {
+    if (const Array *backgroundArray = obj1.getIfArray()) {
+        if (backgroundArray->getLength() == colorSpace->getNComps()) {
             hasBackground = true;
             for (i = 0; i < colorSpace->getNComps(); ++i) {
-                Object obj2 = obj1.arrayGet(i);
+                Object obj2 = backgroundArray->get(i);
                 background.c[i] = dblToCol(obj2.getNum(&hasBackground));
             }
             if (!hasBackground) {
@@ -3465,13 +3493,13 @@ bool GfxShading::init(GfxResources *res, Dict *dict, OutputDev *out, GfxState *s
     bbox_xMin = bbox_yMin = bbox_xMax = bbox_yMax = 0;
     hasBBox = false;
     obj1 = dict->lookup("BBox");
-    if (obj1.isArray()) {
-        if (obj1.arrayGetLength() == 4) {
+    if (const Array *bboxArray = obj1.getIfArray()) {
+        if (bboxArray->getLength() == 4) {
             hasBBox = true;
-            bbox_xMin = obj1.arrayGet(0).getNum(&hasBBox);
-            bbox_yMin = obj1.arrayGet(1).getNum(&hasBBox);
-            bbox_xMax = obj1.arrayGet(2).getNum(&hasBBox);
-            bbox_yMax = obj1.arrayGet(3).getNum(&hasBBox);
+            bbox_xMin = bboxArray->get(0).getNum(&hasBBox);
+            bbox_yMin = bboxArray->get(1).getNum(&hasBBox);
+            bbox_xMax = bboxArray->get(2).getNum(&hasBBox);
+            bbox_yMax = bboxArray->get(3).getNum(&hasBBox);
             if (!hasBBox) {
                 error(errSyntaxWarning, -1, "Bad BBox in shading dictionary (Values not numbers)");
             }
@@ -3519,11 +3547,12 @@ std::unique_ptr<GfxFunctionShading> GfxFunctionShading::parse(GfxResources *res,
     x1A = y1A = 1;
     obj1 = dict->lookup("Domain");
     if (obj1.isArrayOfLength(4)) {
+        const Array *domainArray = obj1.getArray();
         bool decodeOk = true;
-        x0A = obj1.arrayGet(0).getNum(&decodeOk);
-        x1A = obj1.arrayGet(1).getNum(&decodeOk);
-        y0A = obj1.arrayGet(2).getNum(&decodeOk);
-        y1A = obj1.arrayGet(3).getNum(&decodeOk);
+        x0A = domainArray->get(0).getNum(&decodeOk);
+        x1A = domainArray->get(1).getNum(&decodeOk);
+        y0A = domainArray->get(2).getNum(&decodeOk);
+        y1A = domainArray->get(3).getNum(&decodeOk);
 
         if (!decodeOk) {
             error(errSyntaxWarning, -1, "Invalid Domain array in function shading dictionary");
@@ -3540,13 +3569,14 @@ std::unique_ptr<GfxFunctionShading> GfxFunctionShading::parse(GfxResources *res,
     matrixA[5] = 0;
     obj1 = dict->lookup("Matrix");
     if (obj1.isArrayOfLength(6)) {
+        const Array *matrixArray = obj1.getArray();
         bool decodeOk = true;
-        matrixA[0] = obj1.arrayGet(0).getNum(&decodeOk);
-        matrixA[1] = obj1.arrayGet(1).getNum(&decodeOk);
-        matrixA[2] = obj1.arrayGet(2).getNum(&decodeOk);
-        matrixA[3] = obj1.arrayGet(3).getNum(&decodeOk);
-        matrixA[4] = obj1.arrayGet(4).getNum(&decodeOk);
-        matrixA[5] = obj1.arrayGet(5).getNum(&decodeOk);
+        matrixA[0] = matrixArray->get(0).getNum(&decodeOk);
+        matrixA[1] = matrixArray->get(1).getNum(&decodeOk);
+        matrixA[2] = matrixArray->get(2).getNum(&decodeOk);
+        matrixA[3] = matrixArray->get(3).getNum(&decodeOk);
+        matrixA[4] = matrixArray->get(4).getNum(&decodeOk);
+        matrixA[5] = matrixArray->get(5).getNum(&decodeOk);
 
         if (!decodeOk) {
             error(errSyntaxWarning, -1, "Invalid Matrix array in function shading dictionary");
@@ -3555,14 +3585,14 @@ std::unique_ptr<GfxFunctionShading> GfxFunctionShading::parse(GfxResources *res,
     }
 
     obj1 = dict->lookup("Function");
-    if (obj1.isArray()) {
-        const int nFuncsA = obj1.arrayGetLength();
+    if (const Array *functionsArray = obj1.getIfArray()) {
+        const int nFuncsA = functionsArray->getLength();
         if (nFuncsA > gfxColorMaxComps || nFuncsA <= 0) {
             error(errSyntaxWarning, -1, "Invalid Function array in shading dictionary");
             return {};
         }
         for (i = 0; i < nFuncsA; ++i) {
-            Object obj2 = obj1.arrayGet(i);
+            Object obj2 = functionsArray->get(i);
             std::unique_ptr<Function> f = Function::parse(&obj2);
             if (!f) {
                 return {};
@@ -3889,10 +3919,11 @@ std::unique_ptr<GfxAxialShading> GfxAxialShading::parse(GfxResources *res, Dict 
     x0A = y0A = x1A = y1A = 0;
     obj1 = dict->lookup("Coords");
     if (obj1.isArrayOfLength(4)) {
-        x0A = obj1.arrayGet(0).getNumWithDefaultValue(0);
-        y0A = obj1.arrayGet(1).getNumWithDefaultValue(0);
-        x1A = obj1.arrayGet(2).getNumWithDefaultValue(0);
-        y1A = obj1.arrayGet(3).getNumWithDefaultValue(0);
+        const Array *coordsArray = obj1.getArray();
+        x0A = coordsArray->get(0).getNumWithDefaultValue(0);
+        y0A = coordsArray->get(1).getNumWithDefaultValue(0);
+        x1A = coordsArray->get(2).getNumWithDefaultValue(0);
+        y1A = coordsArray->get(3).getNumWithDefaultValue(0);
     } else {
         error(errSyntaxWarning, -1, "Missing or invalid Coords in shading dictionary");
         return {};
@@ -3902,19 +3933,20 @@ std::unique_ptr<GfxAxialShading> GfxAxialShading::parse(GfxResources *res, Dict 
     t1A = 1;
     obj1 = dict->lookup("Domain");
     if (obj1.isArrayOfLength(2)) {
-        t0A = obj1.arrayGet(0).getNumWithDefaultValue(0);
-        t1A = obj1.arrayGet(1).getNumWithDefaultValue(1);
+        const Array *domainArray = obj1.getArray();
+        t0A = domainArray->get(0).getNumWithDefaultValue(0);
+        t1A = domainArray->get(1).getNumWithDefaultValue(1);
     }
 
     obj1 = dict->lookup("Function");
-    if (obj1.isArray()) {
-        const int nFuncsA = obj1.arrayGetLength();
+    if (const Array *functionsArray = obj1.getIfArray()) {
+        const int nFuncsA = functionsArray->getLength();
         if (nFuncsA > gfxColorMaxComps || nFuncsA == 0) {
             error(errSyntaxWarning, -1, "Invalid Function array in shading dictionary");
             return {};
         }
         for (int i = 0; i < nFuncsA; ++i) {
-            Object obj2 = obj1.arrayGet(i);
+            Object obj2 = functionsArray->get(i);
             std::unique_ptr<Function> f = Function::parse(&obj2);
             if (!f) {
                 return {};
@@ -3932,13 +3964,14 @@ std::unique_ptr<GfxAxialShading> GfxAxialShading::parse(GfxResources *res, Dict 
     extend0A = extend1A = false;
     obj1 = dict->lookup("Extend");
     if (obj1.isArrayOfLength(2)) {
-        Object obj2 = obj1.arrayGet(0);
+        const Array *extendArray = obj1.getArray();
+        Object obj2 = extendArray->get(0);
         if (obj2.isBool()) {
             extend0A = obj2.getBool();
         } else {
             error(errSyntaxWarning, -1, "Invalid axial shading extend (0)");
         }
-        obj2 = obj1.arrayGet(1);
+        obj2 = extendArray->get(1);
         if (obj2.isBool()) {
             extend1A = obj2.getBool();
         } else {
@@ -4069,12 +4102,13 @@ std::unique_ptr<GfxRadialShading> GfxRadialShading::parse(GfxResources *res, Dic
     x0A = y0A = r0A = x1A = y1A = r1A = 0;
     obj1 = dict->lookup("Coords");
     if (obj1.isArrayOfLength(6)) {
-        x0A = obj1.arrayGet(0).getNumWithDefaultValue(0);
-        y0A = obj1.arrayGet(1).getNumWithDefaultValue(0);
-        r0A = obj1.arrayGet(2).getNumWithDefaultValue(0);
-        x1A = obj1.arrayGet(3).getNumWithDefaultValue(0);
-        y1A = obj1.arrayGet(4).getNumWithDefaultValue(0);
-        r1A = obj1.arrayGet(5).getNumWithDefaultValue(0);
+        const Array *coordsArray = obj1.getArray();
+        x0A = coordsArray->get(0).getNumWithDefaultValue(0);
+        y0A = coordsArray->get(1).getNumWithDefaultValue(0);
+        r0A = coordsArray->get(2).getNumWithDefaultValue(0);
+        x1A = coordsArray->get(3).getNumWithDefaultValue(0);
+        y1A = coordsArray->get(4).getNumWithDefaultValue(0);
+        r1A = coordsArray->get(5).getNumWithDefaultValue(0);
     } else {
         error(errSyntaxWarning, -1, "Missing or invalid Coords in shading dictionary");
         return {};
@@ -4084,19 +4118,20 @@ std::unique_ptr<GfxRadialShading> GfxRadialShading::parse(GfxResources *res, Dic
     t1A = 1;
     obj1 = dict->lookup("Domain");
     if (obj1.isArrayOfLength(2)) {
-        t0A = obj1.arrayGet(0).getNumWithDefaultValue(0);
-        t1A = obj1.arrayGet(1).getNumWithDefaultValue(1);
+        const Array *domainArray = obj1.getArray();
+        t0A = domainArray->get(0).getNumWithDefaultValue(0);
+        t1A = domainArray->get(1).getNumWithDefaultValue(1);
     }
 
     obj1 = dict->lookup("Function");
-    if (obj1.isArray()) {
-        const int nFuncsA = obj1.arrayGetLength();
-        if (nFuncsA > gfxColorMaxComps) {
+    if (const Array *functionsArray = obj1.getIfArray()) {
+        const int nFuncsA = functionsArray->getLength();
+        if (nFuncsA > gfxColorMaxComps || nFuncsA == 0) {
             error(errSyntaxWarning, -1, "Invalid Function array in shading dictionary");
             return {};
         }
         for (i = 0; i < nFuncsA; ++i) {
-            Object obj2 = obj1.arrayGet(i);
+            Object obj2 = functionsArray->get(i);
             std::unique_ptr<Function> f = Function::parse(&obj2);
             if (!f) {
                 return {};
@@ -4114,8 +4149,9 @@ std::unique_ptr<GfxRadialShading> GfxRadialShading::parse(GfxResources *res, Dic
     extend0A = extend1A = false;
     obj1 = dict->lookup("Extend");
     if (obj1.isArrayOfLength(2)) {
-        extend0A = obj1.arrayGet(0).getBoolWithDefaultValue(false);
-        extend1A = obj1.arrayGet(1).getBoolWithDefaultValue(false);
+        const Array *extendArray = obj1.getArray();
+        extend0A = extendArray->get(0).getBoolWithDefaultValue(false);
+        extend1A = extendArray->get(1).getBoolWithDefaultValue(false);
     }
 
     auto shading = std::make_unique<GfxRadialShading>(x0A, y0A, r0A, x1A, y1A, r1A, t0A, t1A, std::move(funcsA), extend0A, extend1A);
@@ -4598,16 +4634,17 @@ std::unique_ptr<GfxGouraudTriangleShading> GfxGouraudTriangleShading::parse(GfxR
     }
     obj1 = dict->lookup("Decode");
     if (obj1.isArrayOfLengthAtLeast(6)) {
+        const Array *decodeArray = obj1.getArray();
         bool decodeOk = true;
-        xMin = obj1.arrayGet(0).getNum(&decodeOk);
-        xMax = obj1.arrayGet(1).getNum(&decodeOk);
+        xMin = decodeArray->get(0).getNum(&decodeOk);
+        xMax = decodeArray->get(1).getNum(&decodeOk);
         xMul = (xMax - xMin) / (pow(2.0, coordBits) - 1);
-        yMin = obj1.arrayGet(2).getNum(&decodeOk);
-        yMax = obj1.arrayGet(3).getNum(&decodeOk);
+        yMin = decodeArray->get(2).getNum(&decodeOk);
+        yMax = decodeArray->get(3).getNum(&decodeOk);
         yMul = (yMax - yMin) / (pow(2.0, coordBits) - 1);
-        for (i = 0; 5 + 2 * i < obj1.arrayGetLength() && i < gfxColorMaxComps; ++i) {
-            cMin[i] = obj1.arrayGet(4 + 2 * i).getNum(&decodeOk);
-            cMax[i] = obj1.arrayGet(5 + 2 * i).getNum(&decodeOk);
+        for (i = 0; 5 + 2 * i < decodeArray->getLength() && i < gfxColorMaxComps; ++i) {
+            cMin[i] = decodeArray->get(4 + 2 * i).getNum(&decodeOk);
+            cMax[i] = decodeArray->get(5 + 2 * i).getNum(&decodeOk);
             cMul[i] = (cMax[i] - cMin[i]) / static_cast<double>((1U << compBits) - 1);
         }
         nComps = i;
@@ -4623,14 +4660,14 @@ std::unique_ptr<GfxGouraudTriangleShading> GfxGouraudTriangleShading::parse(GfxR
 
     obj1 = dict->lookup("Function");
     if (!obj1.isNull()) {
-        if (obj1.isArray()) {
-            const int nFuncsA = obj1.arrayGetLength();
+        if (const Array *functionsArray = obj1.getIfArray()) {
+            const int nFuncsA = functionsArray->getLength();
             if (nFuncsA > gfxColorMaxComps) {
                 error(errSyntaxWarning, -1, "Invalid Function array in shading dictionary");
                 return {};
             }
             for (i = 0; i < nFuncsA; ++i) {
-                Object obj2 = obj1.arrayGet(i);
+                Object obj2 = functionsArray->get(i);
                 std::unique_ptr<Function> f = Function::parse(&obj2);
                 if (!f) {
                     return {};
@@ -4720,6 +4757,11 @@ std::unique_ptr<GfxGouraudTriangleShading> GfxGouraudTriangleShading::parse(GfxR
     delete bitBuf;
     if (typeA == 5 && nVerticesA > 0 && vertsPerRow > 0) {
         nRows = nVerticesA / vertsPerRow;
+        if (nRows < 1) [[unlikely]] {
+            error(errSyntaxWarning, -1, "GfxGouraudTriangleShading::parse: VerticesPerRow exceeds number of vertices");
+            gfree(verticesA);
+            return nullptr;
+        }
         nTrianglesA = (nRows - 1) * 2 * (vertsPerRow - 1);
         trianglesA = static_cast<int (*)[3]>(gmallocn_checkoverflow(nTrianglesA * 3, sizeof(int)));
         if (!trianglesA) [[unlikely]] {
@@ -4925,16 +4967,17 @@ std::unique_ptr<GfxPatchMeshShading> GfxPatchMeshShading::parse(GfxResources *re
     }
     obj1 = dict->lookup("Decode");
     if (obj1.isArrayOfLengthAtLeast(6)) {
+        const Array *decodeArray = obj1.getArray();
         bool decodeOk = true;
-        xMin = obj1.arrayGet(0).getNum(&decodeOk);
-        xMax = obj1.arrayGet(1).getNum(&decodeOk);
+        xMin = decodeArray->get(0).getNum(&decodeOk);
+        xMax = decodeArray->get(1).getNum(&decodeOk);
         xMul = (xMax - xMin) / (pow(2.0, coordBits) - 1);
-        yMin = obj1.arrayGet(2).getNum(&decodeOk);
-        yMax = obj1.arrayGet(3).getNum(&decodeOk);
+        yMin = decodeArray->get(2).getNum(&decodeOk);
+        yMax = decodeArray->get(3).getNum(&decodeOk);
         yMul = (yMax - yMin) / (pow(2.0, coordBits) - 1);
-        for (i = 0; 5 + 2 * i < obj1.arrayGetLength() && i < gfxColorMaxComps; ++i) {
-            cMin[i] = obj1.arrayGet(4 + 2 * i).getNum(&decodeOk);
-            cMax[i] = obj1.arrayGet(5 + 2 * i).getNum(&decodeOk);
+        for (i = 0; 5 + 2 * i < decodeArray->getLength() && i < gfxColorMaxComps; ++i) {
+            cMin[i] = decodeArray->get(4 + 2 * i).getNum(&decodeOk);
+            cMax[i] = decodeArray->get(5 + 2 * i).getNum(&decodeOk);
             cMul[i] = (cMax[i] - cMin[i]) / static_cast<double>((1U << compBits) - 1);
         }
         nComps = i;
@@ -4950,14 +4993,14 @@ std::unique_ptr<GfxPatchMeshShading> GfxPatchMeshShading::parse(GfxResources *re
 
     obj1 = dict->lookup("Function");
     if (!obj1.isNull()) {
-        if (obj1.isArray()) {
-            const int nFuncsA = obj1.arrayGetLength();
+        if (const Array *functionsArray = obj1.getIfArray()) {
+            const int nFuncsA = functionsArray->getLength();
             if (nFuncsA > gfxColorMaxComps) {
                 error(errSyntaxWarning, -1, "Invalid Function array in shading dictionary");
                 return {};
             }
             for (i = 0; i < nFuncsA; ++i) {
-                Object obj2 = obj1.arrayGet(i);
+                Object obj2 = functionsArray->get(i);
                 std::unique_ptr<Function> f = Function::parse(&obj2);
                 if (!f) {
                     return {};
@@ -5495,8 +5538,8 @@ GfxImageColorMap::GfxImageColorMap(int bitsA, Object *decode, std::unique_ptr<Gf
     if (decode->isNull()) {
         nComps = colorSpace->getNComps();
         colorSpace->getDefaultRanges(decodeLow, decodeRange, maxPixel);
-    } else if (decode->isArray()) {
-        nComps = decode->arrayGetLength() / 2;
+    } else if (const Array *decodeArray = decode->getIfArray()) {
+        nComps = decodeArray->getLength() / 2;
         if (nComps < colorSpace->getNComps()) {
             goto err1;
         }
@@ -5505,12 +5548,12 @@ GfxImageColorMap::GfxImageColorMap(int bitsA, Object *decode, std::unique_ptr<Gf
             nComps = colorSpace->getNComps();
         }
         for (i = 0; i < nComps; ++i) {
-            Object obj = decode->arrayGet(2 * i);
+            Object obj = decodeArray->get(2 * i);
             if (!obj.isNum()) {
                 goto err1;
             }
             decodeLow[i] = obj.getNum();
-            obj = decode->arrayGet(2 * i + 1);
+            obj = decodeArray->get(2 * i + 1);
             if (!obj.isNum()) {
                 goto err1;
             }
@@ -7049,9 +7092,9 @@ bool GfxState::parseBlendMode(Object *obj, GfxBlendMode *mode)
         }
         return false;
     }
-    if (obj->isArray()) {
-        for (i = 0; i < obj->arrayGetLength(); ++i) {
-            Object obj2 = obj->arrayGet(i);
+    if (const Array *blendModesArray = obj->getIfArray()) {
+        for (i = 0; i < blendModesArray->getLength(); ++i) {
+            Object obj2 = blendModesArray->get(i);
             if (!obj2.isName()) {
                 return false;
             }

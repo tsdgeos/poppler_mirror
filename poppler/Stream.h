@@ -425,7 +425,7 @@ private:
 // This is the base class for all streams that filter another stream.
 //------------------------------------------------------------------------
 
-class FilterStream : public Stream
+class POPPLER_PRIVATE_EXPORT FilterStream : public Stream
 {
 public:
     explicit FilterStream(Stream *strA);
@@ -982,7 +982,7 @@ private:
 
 struct CCITTCodeTable;
 
-class CCITTFaxStream : public OwnedFilterStream
+class POPPLER_PRIVATE_EXPORT CCITTFaxStream : public OwnedFilterStream
 {
 public:
     CCITTFaxStream(std::unique_ptr<Stream> strA, int encodingA, bool endOfLineA, bool byteAlignA, int columnsA, int rowsA, bool endOfBlockA, bool blackA, int damagedRowsBeforeErrorA);

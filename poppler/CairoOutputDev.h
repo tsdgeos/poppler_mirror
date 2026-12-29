@@ -31,6 +31,7 @@
 // Copyright (C) 2024 Nelson Benítez León <nbenitezl@gmail.com>
 // Copyright (C) 2025, 2026 g10 Code GmbH, Author: Sune Stolborg Vuorela <sune@vuorela.dk>
 // Copyright (C) 2026 Stefan Brüns <stefan.bruens@rwth-aachen.de>
+// Copyright (C) 2026 Germán Poo-Caamaño <gpoo@gnome.org>
 //
 // To see a description of the changes please see the Changelog file that
 // came with your tarball or type make ChangeLog if you are building from git
@@ -245,8 +246,13 @@ public:
 
     // Called to prepare this output dev for rendering CairoType3Font.
     void startType3Render(XRef *xref);
+    // Called after rendering. The font owns this output dev, so it must not
+    // keep a reference to the font, that the glyph may have shown.
+    void endType3Render();
 
     void setCairo(cairo_t *cr);
+    // Collects the text of the page in @text while rendering. The
+    // caller coalesces it, if it needs it.
     void setTextPage(std::shared_ptr<TextPage> text);
     void setPrinting(bool printingA)
     {

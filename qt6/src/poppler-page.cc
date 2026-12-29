@@ -816,10 +816,10 @@ std::unique_ptr<Link> Page::action(PageAction act) const
 {
     if (act == Page::Opening || act == Page::Closing) {
         Object o = m_page->page->getActions();
-        if (!o.isDict()) {
+        Dict *dict = o.getIfDict();
+        if (!dict) {
             return nullptr;
         }
-        Dict *dict = o.getDict();
         const char *key = act == Page::Opening ? "O" : "C";
         Object o2 = dict->lookup(const_cast<char *>(key));
         std::unique_ptr<::LinkAction> lact = ::LinkAction::parseAction(&o2, m_page->parentDoc->doc->getCatalog()->getBaseURI());

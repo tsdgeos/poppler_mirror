@@ -12,6 +12,7 @@
  * Copyright (C) 2025 lbaudin <lbaudin@gnome.org>
  * Copyright (C) 2026 Adam Sampson <ats@offog.org>
  * Copyright (C) 2026 Sune Stolborg Vuorela <sune@vuorela.dk>, work sponsored by the Direction Interministérielle du Numérique
+ * Copyright (C) 2026 Jan-Joost Spanjers <oss@hiberis.nl>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -856,7 +857,8 @@ GList *poppler_document_get_attachments(PopplerDocument *document)
         PopplerAttachment *attachment;
 
         const std::unique_ptr<FileSpec> emb_file = catalog->embeddedFile(i);
-        if (!emb_file->isOk() || !emb_file->getEmbeddedFile()->isOk()) {
+        const EmbFile *ef = emb_file->getEmbeddedFile();
+        if (!ef || !ef->isOk()) {
             continue;
         }
 
@@ -3235,11 +3237,11 @@ static GList *get_optional_content_rbgroups(const OCGs *ocg)
             GList *group = nullptr;
 
             Object obj = rb->get(i);
-            if (!obj.isArray()) {
+            rb_array = obj.getIfArray();
+            if (!rb_array) {
                 continue;
             }
 
-            rb_array = obj.getArray();
             for (j = 0; j < rb_array->getLength(); ++j) {
                 OptionalContentGroup *oc;
 

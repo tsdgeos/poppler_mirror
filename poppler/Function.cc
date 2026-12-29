@@ -33,15 +33,18 @@
 
 #include <config.h>
 
+#include <algorithm>
 #include <climits>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <cctype>
 #include <cmath>
+#include <limits>
 #include <numbers>
 #include "goo/gmem.h"
 #include "goo/gstrtod.h"
+#include "goo/ScopeGuard.h"
 #include "Object.h"
 #include "Dict.h"
 #include "Stream.h"
@@ -122,11 +125,12 @@ bool Function::init(Dict *dict)
 
     //----- Domain
     obj1 = dict->lookup("Domain");
-    if (!obj1.isArray()) {
+    const Array *domainArray = obj1.getIfArray();
+    if (!domainArray) {
         error(errSyntaxError, -1, "Function is missing domain");
         return false;
     }
-    m = obj1.arrayGetLength() / 2;
+    m = domainArray->getLength() / 2;
     if (m > funcMaxInputs) {
         error(errSyntaxError, -1, "Functions with more than {0:d} inputs are unsupported", funcMaxInputs);
         return false;
@@ -136,13 +140,13 @@ bool Function::init(Dict *dict)
         return false;
     }
     for (i = 0; i < m; ++i) {
-        Object obj2 = obj1.arrayGet(2 * i);
+        Object obj2 = domainArray->get(2 * i);
         if (!obj2.isNum()) {
             error(errSyntaxError, -1, "Illegal value in function domain array");
             return false;
         }
         domain[i][0] = obj2.getNum();
-        obj2 = obj1.arrayGet(2 * i + 1);
+        obj2 = domainArray->get(2 * i + 1);
         if (!obj2.isNum()) {
             error(errSyntaxError, -1, "Illegal value in function domain array");
             return false;
@@ -154,21 +158,21 @@ bool Function::init(Dict *dict)
     hasRange = false;
     n = 0;
     obj1 = dict->lookup("Range");
-    if (obj1.isArray()) {
+    if (const Array *rangeArray = obj1.getIfArray()) {
         hasRange = true;
-        n = obj1.arrayGetLength() / 2;
+        n = rangeArray->getLength() / 2;
         if (n > funcMaxOutputs) {
             error(errSyntaxError, -1, "Functions with more than {0:d} outputs are unsupported", funcMaxOutputs);
             return false;
         }
         for (i = 0; i < n; ++i) {
-            Object obj2 = obj1.arrayGet(2 * i);
+            Object obj2 = rangeArray->get(2 * i);
             if (!obj2.isNum()) {
                 error(errSyntaxError, -1, "Illegal value in function range array");
                 return false;
             }
             range[i][0] = obj2.getNum();
-            obj2 = obj1.arrayGet(2 * i + 1);
+            obj2 = rangeArray->get(2 * i + 1);
             if (!obj2.isNum()) {
                 error(errSyntaxError, -1, "Illegal value in function range array");
                 return false;
@@ -260,8 +264,9 @@ SampledFunction::SampledFunction(Object *funcObj, Dict *dict) : cacheOut {}
         error(errSyntaxError, -1, "Function has missing or invalid size array");
         return;
     }
+    const Array *sizeArray = obj1.getArray();
     for (i = 0; i < m; ++i) {
-        Object obj2 = obj1.arrayGet(i);
+        Object obj2 = sizeArray->get(i);
         if (!obj2.isInt()) {
             error(errSyntaxError, -1, "Illegal value in function size array");
             return;
@@ -307,14 +312,15 @@ SampledFunction::SampledFunction(Object *funcObj, Dict *dict) : cacheOut {}
     //----- Encode
     obj1 = dict->lookup("Encode");
     if (obj1.isArrayOfLength(2 * m)) {
+        const Array *encodeArray = obj1.getArray();
         for (i = 0; i < m; ++i) {
-            Object obj2 = obj1.arrayGet(2 * i);
+            Object obj2 = encodeArray->get(2 * i);
             if (!obj2.isNum()) {
                 error(errSyntaxError, -1, "Illegal value in function encode array");
                 return;
             }
             encode[i][0] = obj2.getNum();
-            obj2 = obj1.arrayGet(2 * i + 1);
+            obj2 = encodeArray->get(2 * i + 1);
             if (!obj2.isNum()) {
                 error(errSyntaxError, -1, "Illegal value in function encode array");
                 return;
@@ -338,14 +344,15 @@ SampledFunction::SampledFunction(Object *funcObj, Dict *dict) : cacheOut {}
     //----- Decode
     obj1 = dict->lookup("Decode");
     if (obj1.isArrayOfLength(2 * n)) {
+        const Array *decodeArray = obj1.getArray();
         for (i = 0; i < n; ++i) {
-            Object obj2 = obj1.arrayGet(2 * i);
+            Object obj2 = decodeArray->get(2 * i);
             if (!obj2.isNum()) {
                 error(errSyntaxError, -1, "Illegal value in function decode array");
                 return;
             }
             decode[i][0] = obj2.getNum();
-            obj2 = obj1.arrayGet(2 * i + 1);
+            obj2 = decodeArray->get(2 * i + 1);
             if (!obj2.isNum()) {
                 error(errSyntaxError, -1, "Illegal value in function decode array");
                 return;
@@ -362,7 +369,10 @@ SampledFunction::SampledFunction(Object *funcObj, Dict *dict) : cacheOut {}
     //----- samples
     nSamples = n;
     for (i = 0; i < m; ++i) {
-        nSamples *= sampleSize[i];
+        if (checkedMultiply(nSamples, sampleSize[i], &nSamples)) [[unlikely]] {
+            error(errSyntaxError, -1, "Function has invalid number of samples");
+            return;
+        }
     }
     samples = static_cast<double *>(gmallocn_checkoverflow(nSamples, sizeof(double)));
     if (!samples) {
@@ -570,18 +580,18 @@ ExponentialFunction::ExponentialFunction(Dict *dict)
 
     //----- C0
     obj1 = dict->lookup("C0");
-    if (obj1.isArray()) {
-        if (hasRange && obj1.arrayGetLength() != n) {
+    if (const Array *c0Array = obj1.getIfArray()) {
+        if (hasRange && c0Array->getLength() != n) {
             error(errSyntaxError, -1, "Function's C0 array is wrong length");
             return;
         }
-        n = obj1.arrayGetLength();
+        n = c0Array->getLength();
         if (n > funcMaxOutputs) [[unlikely]] {
             error(errSyntaxError, -1, "Function's C0 array is wrong length");
             n = funcMaxOutputs;
         }
         for (int i = 0; i < n; ++i) {
-            Object obj2 = obj1.arrayGet(i);
+            Object obj2 = c0Array->get(i);
             if (!obj2.isNum()) {
                 error(errSyntaxError, -1, "Illegal value in function C0 array");
                 return;
@@ -599,13 +609,13 @@ ExponentialFunction::ExponentialFunction(Dict *dict)
 
     //----- C1
     obj1 = dict->lookup("C1");
-    if (obj1.isArray()) {
-        if (obj1.arrayGetLength() != n) {
+    if (const Array *c1Array = obj1.getIfArray()) {
+        if (c1Array->getLength() != n) {
             error(errSyntaxError, -1, "Function's C1 array is wrong length");
             return;
         }
         for (int i = 0; i < n; ++i) {
-            Object obj2 = obj1.arrayGet(i);
+            Object obj2 = c1Array->get(i);
             if (!obj2.isNum()) {
                 error(errSyntaxError, -1, "Illegal value in function C1 array");
                 return;
@@ -693,18 +703,19 @@ StitchingFunction::StitchingFunction(Dict *dict, RefRecursionChecker &usedParent
 
     //----- Functions
     obj1 = dict->lookup("Functions");
-    if (!obj1.isArray()) {
+    const Array *functionsArray = obj1.getIfArray();
+    if (!functionsArray) {
         error(errSyntaxError, -1, "Missing 'Functions' entry in stitching function");
         return;
     }
-    const int k = obj1.arrayGetLength();
+    const int k = functionsArray->getLength();
     funcs.resize(k);
     bounds = static_cast<double *>(gmallocn(k + 1, sizeof(double)));
     encode = static_cast<double *>(gmallocn(2 * k, sizeof(double)));
     scale = static_cast<double *>(gmallocn(k, sizeof(double)));
     for (i = 0; i < k; ++i) {
         Ref ref;
-        Object obj2 = obj1.getArray()->get(i, &ref);
+        Object obj2 = functionsArray->get(i, &ref);
         if (!usedParents.insert(ref)) {
             return;
         }
@@ -724,9 +735,10 @@ StitchingFunction::StitchingFunction(Dict *dict, RefRecursionChecker &usedParent
         error(errSyntaxError, -1, "Missing or invalid 'Bounds' entry in stitching function");
         return;
     }
+    const Array *boundsArray = obj1.getArray();
     bounds[0] = domain[0][0];
     for (i = 1; i < k; ++i) {
-        Object obj2 = obj1.arrayGet(i - 1);
+        Object obj2 = boundsArray->get(i - 1);
         if (!obj2.isNum()) {
             error(errSyntaxError, -1, "Invalid type in 'Bounds' array in stitching function");
             return;
@@ -741,8 +753,9 @@ StitchingFunction::StitchingFunction(Dict *dict, RefRecursionChecker &usedParent
         error(errSyntaxError, -1, "Missing or invalid 'Encode' entry in stitching function");
         return;
     }
+    const Array *encodeArray = obj1.getArray();
     for (i = 0; i < 2 * k; ++i) {
-        Object obj2 = obj1.arrayGet(i);
+        Object obj2 = encodeArray->get(i);
         if (!obj2.isNum()) {
             error(errSyntaxError, -1, "Invalid type in 'Encode' array in stitching function");
             return;
@@ -1103,38 +1116,45 @@ PostScriptFunction::PostScriptFunction(Object *funcObj, Dict *dict)
 
     //----- initialize the generic stuff
     if (!init(dict)) {
-        goto err1;
+        return;
     }
     if (!hasRange) {
         error(errSyntaxError, -1, "Type 4 function is missing range");
-        goto err1;
+        return;
     }
 
     //----- get the stream
     if (!funcObj->isStream()) {
         error(errSyntaxError, -1, "Type 4 function isn't a stream");
-        goto err1;
+        return;
     }
     str = funcObj->getStream();
     if (!str->rewind()) {
         error(errSyntaxError, -1, "Stream rewind error");
-        goto err1;
+        return;
     }
+    const ScopeGuard streamCloser { [str] { str->close(); } };
 
     //----- parse the function
     if (Object length = dict->lookup("Length"); length.isInt()) {
-        codeString.reserve(length.getInt());
-        code.reserve(length.getInt() / 2); // worst case estimate ignoring comments
+        const int lengthValue = length.getInt();
+        if (lengthValue < 0) {
+            error(errSyntaxError, -1, "Invalid Type 4 function Length: {0:d}", lengthValue);
+            return;
+        }
+        constexpr int maxReserve = 16 * 1024;
+        const int reserveLength = std::min(lengthValue, maxReserve);
+        codeString.reserve(reserveLength);
+        code.reserve(reserveLength / 2); // worst case estimate ignoring comments
     }
     if (getToken(str) != "{") {
         error(errSyntaxError, -1, "Expected '{{' at start of PostScript function");
-        goto err1;
+        return;
     }
     codePtr = 0;
     if (!parseCode(str, &codePtr, recursionCounter)) {
-        goto err2;
+        return;
     }
-    str->close();
 
     //----- set up the cache
     for (i = 0; i < m; ++i) {
@@ -1144,11 +1164,6 @@ PostScriptFunction::PostScriptFunction(Object *funcObj, Dict *dict)
     transform(in, cacheOut.data());
 
     ok = true;
-
-err2:
-    str->close();
-err1:
-    return;
 }
 
 PostScriptFunction::PostScriptFunction(const PostScriptFunction *func, PrivateTag /*unused*/) : Function(func)
@@ -1466,7 +1481,13 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
                 break;
             case psOpCvi:
                 if (!stack->topIsInt()) {
-                    stack->pushInt(static_cast<int>(stack->popNum()));
+                    const double value = std::trunc(stack->popNum());
+                    if (std::isnan(value) || value < std::numeric_limits<int>::min() || value > std::numeric_limits<int>::max()) [[unlikely]] {
+                        error(errSyntaxError, -1, "PostScriptFunction::exec: cvi value out of integer range");
+                        stack->pushInt(0);
+                    } else {
+                        stack->pushInt(static_cast<int>(value));
+                    }
                 }
                 break;
             case psOpCvr:

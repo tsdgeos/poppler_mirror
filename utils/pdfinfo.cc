@@ -710,9 +710,7 @@ static void printPdfSubtype(PDFDoc *doc, const UnicodeMap *uMap)
 static void printCustomInfo(PDFDoc *doc, const UnicodeMap *uMap)
 {
     Object info = doc->getDocInfo();
-    if (info.isDict()) {
-        Dict *dict = info.getDict();
-
+    if (Dict *dict = info.getIfDict()) {
         // Sort keys
         std::set<std::string> keys;
         for (int i = 0; i < dict->getLength(); i++) {
@@ -725,19 +723,19 @@ static void printCustomInfo(PDFDoc *doc, const UnicodeMap *uMap)
         for (const std::string &key : keys) {
             if (key == "CreationDate") {
                 if (isoDates) {
-                    printISODate(info.getDict(), "CreationDate", "CreationDate:    ", uMap);
+                    printISODate(dict, "CreationDate", "CreationDate:    ", uMap);
                 } else if (rawDates) {
-                    printInfoString(info.getDict(), "CreationDate", "CreationDate:    ", uMap);
+                    printInfoString(dict, "CreationDate", "CreationDate:    ", uMap);
                 } else {
-                    printInfoDate(info.getDict(), "CreationDate", "CreationDate:    ", uMap);
+                    printInfoDate(dict, "CreationDate", "CreationDate:    ", uMap);
                 }
             } else if (key == "ModDate") {
                 if (isoDates) {
-                    printISODate(info.getDict(), "ModDate", "ModDate:         ", uMap);
+                    printISODate(dict, "ModDate", "ModDate:         ", uMap);
                 } else if (rawDates) {
-                    printInfoString(info.getDict(), "ModDate", "ModDate:         ", uMap);
+                    printInfoString(dict, "ModDate", "ModDate:         ", uMap);
                 } else {
-                    printInfoDate(info.getDict(), "ModDate", "ModDate:         ", uMap);
+                    printInfoDate(dict, "ModDate", "ModDate:         ", uMap);
                 }
             } else {
                 Object obj = dict->lookup(key);
@@ -770,22 +768,22 @@ static void printInfo(PDFDoc *doc, const UnicodeMap *uMap, long long filesize, b
 
     // print doc info
     Object info = doc->getDocInfo();
-    if (info.isDict()) {
-        printInfoString(info.getDict(), "Title", "Title:           ", uMap);
-        printInfoString(info.getDict(), "Subject", "Subject:         ", uMap);
-        printInfoString(info.getDict(), "Keywords", "Keywords:        ", uMap);
-        printInfoString(info.getDict(), "Author", "Author:          ", uMap);
-        printInfoString(info.getDict(), "Creator", "Creator:         ", uMap);
-        printInfoString(info.getDict(), "Producer", "Producer:        ", uMap);
+    if (Dict *dict = info.getIfDict()) {
+        printInfoString(dict, "Title", "Title:           ", uMap);
+        printInfoString(dict, "Subject", "Subject:         ", uMap);
+        printInfoString(dict, "Keywords", "Keywords:        ", uMap);
+        printInfoString(dict, "Author", "Author:          ", uMap);
+        printInfoString(dict, "Creator", "Creator:         ", uMap);
+        printInfoString(dict, "Producer", "Producer:        ", uMap);
         if (isoDates) {
-            printISODate(info.getDict(), "CreationDate", "CreationDate:    ", uMap);
-            printISODate(info.getDict(), "ModDate", "ModDate:         ", uMap);
+            printISODate(dict, "CreationDate", "CreationDate:    ", uMap);
+            printISODate(dict, "ModDate", "ModDate:         ", uMap);
         } else if (rawDates) {
-            printInfoString(info.getDict(), "CreationDate", "CreationDate:    ", uMap);
-            printInfoString(info.getDict(), "ModDate", "ModDate:         ", uMap);
+            printInfoString(dict, "CreationDate", "CreationDate:    ", uMap);
+            printInfoString(dict, "ModDate", "ModDate:         ", uMap);
         } else {
-            printInfoDate(info.getDict(), "CreationDate", "CreationDate:    ", uMap);
-            printInfoDate(info.getDict(), "ModDate", "ModDate:         ", uMap);
+            printInfoDate(dict, "CreationDate", "CreationDate:    ", uMap);
+            printInfoDate(dict, "ModDate", "ModDate:         ", uMap);
         }
     }
 
@@ -798,8 +796,7 @@ static void printInfo(PDFDoc *doc, const UnicodeMap *uMap, long long filesize, b
     const std::set<std::string> docInfoStandardKeys { "Title", "Author", "Subject", "Keywords", "Creator", "Producer", "CreationDate", "ModDate", "Trapped" };
 
     bool hasCustom = false;
-    if (info.isDict()) {
-        Dict *dict = info.getDict();
+    if (Dict *dict = info.getIfDict()) {
         for (i = 0; i < dict->getLength(); i++) {
             std::string key(dict->getKey(i));
             if (!docInfoStandardKeys.contains(key)) {

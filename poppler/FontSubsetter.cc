@@ -64,7 +64,7 @@ static void removeOldFont(const std::shared_ptr<const GfxFont> &font, XRef *xref
             return;
         }
 
-        Object embeddedFont = descendantFontsObj.arrayGet(0).fetch(xref);
+        Object embeddedFont = descendantFontsObj.getArray()->get(0).fetch(xref);
 
         if (!embeddedFont.isDict()) {
             error(errSyntaxError, -1, "removeOldFont: Invalid font inside DescendantFonts array");
@@ -535,7 +535,7 @@ Object FontSubsetter::createNewSubsetFont(const GfxFont *oldFont, SubsetFontResu
             return Object::null();
         }
 
-        Object embeddedFont = descendantFontsObj.arrayGet(0);
+        Object embeddedFont = descendantFontsObj.getArray()->get(0);
 
         if (Object baseFont = embeddedFont.dictLookup("BaseFont"); !baseFont.isNull()) {
             embeddedFont.dictSet("BaseFont", Object::name(taggedName));
@@ -612,7 +612,6 @@ Object FontSubsetter::createFontStreamFromData(std::vector<char> &&data, Ref &re
     XRef *xref = doc->getXRef();
 
     auto streamDict = std::make_unique<Dict>(xref);
-    streamDict->set("Length", Object(static_cast<long long>(data.size())));
     if (!subtype.empty()) {
         streamDict->set("Subtype", Object::name(subtype));
     }

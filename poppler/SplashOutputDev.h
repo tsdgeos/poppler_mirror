@@ -269,6 +269,7 @@ public:
     bool axialShadedFill(GfxState *state, GfxAxialShading *shading, double tMin, double tMax) override;
     bool radialShadedFill(GfxState *state, GfxRadialShading *shading, double tMin, double tMax) override;
     bool gouraudTriangleShadedFill(GfxState *state, GfxGouraudTriangleShading *shading) override;
+    double gouraudSmallTriangleThreshold() const override { return 1.0; }
 
     //----- path clipping
     void clip(GfxState *state) override;

@@ -2,7 +2,7 @@
  *
  * Copyright (C) 2007, Brad Hards <bradh@kde.org>
  * Copyright (C) 2008, Pino Toscano <pino@kde.org>
- * Copyright (C) 2016, 2018, 2019, 2021, Albert Astals Cid <aacid@kde.org>
+ * Copyright (C) 2016, 2018, 2019, 2021, 2026, Albert Astals Cid <aacid@kde.org>
  * Copyright (C) 2017, Hubert Figuière <hub@figuiere.net>
  * Copyright (C) 2025, g10 Code GmbH, Author: Sune Stolborg Vuorela <sune@vuorela.dk>
  *
@@ -42,7 +42,7 @@ class OptContentModelPrivate;
 class RadioButtonGroup
 {
 public:
-    RadioButtonGroup(OptContentModelPrivate *ocModel, Array *rbarray);
+    RadioButtonGroup(OptContentModelPrivate *ocModel, const Array *rbarray);
     ~RadioButtonGroup();
     QSet<OptContentItem *> setItemOn(OptContentItem *itemToSetOn);
 

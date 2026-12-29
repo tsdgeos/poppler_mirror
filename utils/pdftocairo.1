@@ -4,7 +4,7 @@ pdftocairo \- Portable Document Format (PDF) to PNG/JPEG/TIFF/PDF/PS/EPS/SVG usi
 .SH SYNOPSIS
 .B pdftocairo
 [options]
-.IR PDF-file
+.I PDF-file
 .RI [ output-file ]
 .SH DESCRIPTION
 .B pdftocairo
@@ -40,15 +40,15 @@ When the output format is a vector format (PDF, PS, EPS, and SVG),
 is the full filename.
 
 If the
-.IR PDF-file
+.I PDF-file
 is \(aq\-\(aq , the PDF is read from standard input.
 If the
-.IR output-file
+.I output-file
 is \(aq\-\(aq , the output file will be written to standard output. Using standard output is not valid with image formats unless \-singlefile is used.
 If
-.IR output-file
+.I output-file
 is not used, the output filename will be derived from the
-.IR PDF-file
+.I PDF-file
 filename.
 .PP
 Not all options are valid with all output formats. One (and only one) of the output format options (\-png, \-jpeg, \-tiff, \-pdf, \-print, \-ps, \-eps, or \-svg) must be used.
@@ -334,8 +334,8 @@ indicating no duplexing, short-edge binding, or long-edge binding, respectively.
 General option \-duplex is a synonym of "duplex=long". If both options are specified,
 \-printopt has priority.
 .SH AUTHOR
-The pdftocairo software and documentation are copyright 1996-2004 Glyph
-& Cog, LLC and copyright 2005-2011 The Poppler Developers.
+The pdftocairo software and documentation are copyright 1996\(en2004 Glyph
+& Cog, LLC and copyright 2005\(en2011 The Poppler Developers.
 .SH "SEE ALSO"
 .BR pdfdetach (1),
 .BR pdffonts (1),

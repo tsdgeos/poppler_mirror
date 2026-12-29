@@ -187,8 +187,7 @@ std::unique_ptr<LinkAction> LinkAction::parseAction(const Object *obj, const std
 
         actionList.reserve(1);
         actionList.push_back(parseAction(&nextObj, {}, seenNextActions, depth + 1));
-    } else if (nextObj.isArray()) {
-        const Array *a = nextObj.getArray();
+    } else if (const Array *a = nextObj.getIfArray()) {
         const int n = a->getLength();
         actionList.reserve(n);
         for (int i = 0; i < n; ++i) {
@@ -772,8 +771,7 @@ Object LinkJavaScript::createObject(XRef *xref, const std::string &js)
 LinkOCGState::LinkOCGState(const Object *obj)
 {
     Object obj1 = obj->dictLookup("State");
-    if (obj1.isArray()) {
-        Array *stateArray = obj1.getArray();
+    if (const Array *stateArray = obj1.getIfArray()) {
         StateList stList;
 
         for (int i = 0; i < stateArray->getLength(); ++i) {
@@ -852,8 +850,7 @@ LinkResetForm::LinkResetForm(const Object *obj)
     exclude = false;
 
     obj1 = obj->dictLookup("Fields");
-    if (obj1.isArray()) {
-        Array *fieldsArray = obj1.getArray();
+    if (const Array *fieldsArray = obj1.getIfArray()) {
         fields.resize(fieldsArray->getLength());
         for (int i = 0; i < fieldsArray->getLength(); ++i) {
             const Object &obj2 = fieldsArray->getNF(i);
@@ -895,8 +892,7 @@ LinkSubmitForm::LinkSubmitForm(const Object *obj)
     }
 
     const Object objFields = obj->dictLookup("Fields");
-    if (objFields.isArray()) {
-        Array *fieldsArray = objFields.getArray();
+    if (const Array *fieldsArray = objFields.getIfArray()) {
         fields.resize(fieldsArray->getLength());
         for (int i = 0; i < fieldsArray->getLength(); ++i) {
             const Object &objNF = fieldsArray->getNF(i);

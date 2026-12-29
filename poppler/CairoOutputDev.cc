@@ -46,6 +46,7 @@
 // Copyright (C) 2025 Jonathan Hähne <jonathan.haehne@hotmail.com>
 // Copyright (C) 2025 Arnav V <arnav0872@gmail.com>
 // Copyright (C) 2026 Stefan Brüns <stefan.bruens@rwth-aachen.de>
+// Copyright (C) 2026 Germán Poo-Caamaño <gpoo@gnome.org>
 //
 // To see a description of the changes please see the Changelog file that
 // came with your tarball or type make ChangeLog if you are building from git
@@ -395,7 +396,6 @@ void CairoOutputDev::endPage()
 {
     if (textPage) {
         textPage->endPage();
-        textPage->coalesce(true, 0, false);
     }
 }
 
@@ -732,6 +732,12 @@ void CairoOutputDev::startType3Render(XRef *xrefA)
     if (xrefA != nullptr) {
         xref = xrefA;
     }
+}
+
+void CairoOutputDev::endType3Render()
+{
+    setCairo(nullptr);
+    currentFont = nullptr;
 }
 
 void CairoOutputDev::saveState(GfxState * /*state*/)

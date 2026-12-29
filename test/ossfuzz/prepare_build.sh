@@ -17,7 +17,7 @@
 #
 ################################################################################
 
-apt-get update && apt-get install -y wget autoconf automake libtool pkg-config gperf python
+apt-get update && apt-get install -y wget autoconf automake libtool pkg-config gperf python3
 pip3 install meson ninja gyp-next packaging
 
 git clone --depth 1 https://github.com/google/brotli.git

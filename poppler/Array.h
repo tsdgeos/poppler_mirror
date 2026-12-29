@@ -96,16 +96,4 @@ inline bool Object::isArrayOfLengthAtLeast(int length) const
     return type == objArray && std::get<std::shared_ptr<Array>>(data)->getLength() >= length;
 }
 
-inline int Object::arrayGetLength() const
-{
-    OBJECT_TYPE_CHECK(objArray);
-    return std::get<std::shared_ptr<Array>>(data)->getLength();
-}
-
-inline Object Object::arrayGet(int i, int recursion = 0) const
-{
-    OBJECT_TYPE_CHECK(objArray);
-    return std::get<std::shared_ptr<Array>>(data)->get(i, recursion);
-}
-
 #endif

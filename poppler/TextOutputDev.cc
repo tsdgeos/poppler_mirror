@@ -50,6 +50,7 @@
 // Copyright (C) 2025 Hagen Möbius <hagen.moebius@googlemail.com>
 // Copyright (C) 2026 Aditya Tiwari <suntiwari3495@gmail.com>
 // Copyright (C) 2026 Diego Costa R. <diegocostar@gmail.com>
+// Copyright (C) 2026 Germán Poo-Caamaño <gpoo@gnome.org>
 //
 // To see a description of the changes please see the Changelog file that
 // came with your tarball or type make ChangeLog if you are building from git
@@ -885,7 +886,12 @@ TextPool::TextPool()
 TextPool::~TextPool()
 {
     for (auto &wordList : pool) {
-        delete wordList.head;
+        TextWord *word = wordList.head;
+        while (word) {
+            TextWord *next = word->next;
+            delete word;
+            word = next;
+        }
     }
     pool.resize(0);
 }

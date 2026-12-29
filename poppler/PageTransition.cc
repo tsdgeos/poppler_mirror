@@ -41,12 +41,16 @@ PageTransition::PageTransition(Object *trans)
     scale = 1.0;
     ok = true;
 
-    if (!trans || !trans->isDict()) {
+    if (!trans) {
         ok = false;
         return;
     }
 
-    dict = trans->getDict();
+    dict = trans->getIfDict();
+    if (!dict) {
+        ok = false;
+        return;
+    }
 
     // get type
     obj = dict->lookup("S");

@@ -52,6 +52,7 @@ static int lastPage = 0;
 static bool listImages = false;
 static bool enablePNG = false;
 static bool enableTiff = false;
+static bool storePPI = false;
 static bool dumpJPEG = false;
 static bool dumpJP2 = false;
 static bool dumpJBIG2 = false;
@@ -67,6 +68,14 @@ static bool printHelp = false;
 static int minHeight = 0;
 static int minWidth = 0;
 
+#if ENABLE_LIBPNG && ENABLE_LIBTIFF
+#    define PPI_FMT "PNG and TIFF"
+#elif ENABLE_LIBPNG
+#    define PPI_FMT "PNG"
+#elif ENABLE_LIBTIFF
+#    define PPI_FMT "TIFF"
+#endif
+
 static const ArgDesc argDesc[] = { { .arg = "-f", .kind = argInt, .val = &firstPage, .size = 0, .usage = "first page to convert" },
                                    { .arg = "-l", .kind = argInt, .val = &lastPage, .size = 0, .usage = "last page to convert" },
 #if ENABLE_LIBPNG
@@ -74,6 +83,9 @@ static const ArgDesc argDesc[] = { { .arg = "-f", .kind = argInt, .val = &firstP
 #endif
 #if ENABLE_LIBTIFF
                                    { .arg = "-tiff", .kind = argFlag, .val = &enableTiff, .size = 0, .usage = "change the default output format to TIFF" },
+#endif
+#if ENABLE_LIBPNG || ENABLE_LIBTIFF
+                                   { .arg = "-store-ppi", .kind = argFlag, .val = &storePPI, .size = 0, .usage = "store the rendered resolution in " PPI_FMT },
 #endif
                                    { .arg = "-j", .kind = argFlag, .val = &dumpJPEG, .size = 0, .usage = "write JPEG images as JPEG files" },
                                    { .arg = "-jp2", .kind = argFlag, .val = &dumpJP2, .size = 0, .usage = "write JPEG2000 images as JP2 files" },
@@ -190,6 +202,7 @@ int main(int argc, char *argv[])
             imgOut->enableJBig2(dumpJBIG2);
             imgOut->enableCCITT(dumpCCITT);
         }
+        imgOut->enablePPI(storePPI);
         imgOut->enablePrintFilenames(printFilenames);
         doc->displayPages(imgOut, firstPage, lastPage, 72, 72, 0, true, false, false);
     }

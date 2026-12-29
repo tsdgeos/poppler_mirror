@@ -34,12 +34,12 @@ OCGs::OCGs(const Object &ocgObject, XRef *xref) : m_xref(xref)
     ok = true;
 
     Object ocgs = ocgObject.dictLookup("OCGs");
-    if (!ocgs.isArray()) {
+    const Array *ocgsArray = ocgs.getIfArray();
+    if (!ocgsArray) {
         error(errSyntaxError, -1, "Expected the optional content group list, but wasn't able to find it, or it isn't an Array");
         ok = false;
         return;
     }
-    Array *ocgsArray = ocgs.getArray();
 
     // we now enumerate over the ocgs list, and build up the optionalContentGroups list.
     for (int i = 0; i < ocgsArray->getLength(); ++i) {
@@ -73,9 +73,8 @@ OCGs::OCGs(const Object &ocgObject, XRef *xref) : m_xref(xref)
     }
 
     Object on = defaultOcgConfig.dictLookup("ON");
-    if (on.isArray()) {
+    if (const Array *onArray = on.getIfArray()) {
         // ON is an optional element
-        Array *onArray = on.getArray();
         for (int i = 0; i < onArray->getLength(); ++i) {
             const Object &reference = onArray->getNF(i);
             if (!reference.isRef()) {
@@ -92,8 +91,7 @@ OCGs::OCGs(const Object &ocgObject, XRef *xref) : m_xref(xref)
     }
 
     Object off = defaultOcgConfig.dictLookup("OFF");
-    if (off.isArray()) {
-        Array *offArray = off.getArray();
+    if (const Array *offArray = off.getIfArray()) {
         // OFF is an optional element
         for (int i = 0; i < offArray->getLength(); ++i) {
             const Object &reference = offArray->getNF(i);

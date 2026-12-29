@@ -47,6 +47,7 @@ qt6_add_simpletest(stress-threads-qt6 stress-threads-qt6.cpp)
 qt6_add_simpletest(poppler-qt6-texts poppler-texts.cpp)
 qt6_add_simpletest(poppler-qt6-page-labels poppler-page-labels.cpp)
 
+qt6_add_qtest(check_qt6_datadir check_datadir.cpp)
 qt6_add_qtest(check_qt6_attachments check_attachments.cpp)
 qt6_add_qtest(check_qt6_dateConversion check_dateConversion.cpp)
 qt6_add_qtest(check_qt6_fonts check_fonts.cpp)

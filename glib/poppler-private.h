@@ -67,6 +67,8 @@ struct _PopplerPage
     Page *page;
     int index;
     std::shared_ptr<TextPage> text;
+    // Text collected while rendering, not yet coalesced into text
+    std::shared_ptr<TextPage> raw_text;
     std::mutex mutex;
 };
 

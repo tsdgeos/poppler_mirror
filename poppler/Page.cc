@@ -216,26 +216,27 @@ bool PageAttrs::readBox(Dict *dict, const char *key, PDFRectangle *box)
 
     obj1 = dict->lookup(key);
     if (obj1.isArrayOfLength(4)) {
+        const Array *boxArray = obj1.getArray();
         ok = true;
-        obj2 = obj1.arrayGet(0);
+        obj2 = boxArray->get(0);
         if (obj2.isNum()) {
             tmp.x1 = obj2.getNum();
         } else {
             ok = false;
         }
-        obj2 = obj1.arrayGet(1);
+        obj2 = boxArray->get(1);
         if (obj2.isNum()) {
             tmp.y1 = obj2.getNum();
         } else {
             ok = false;
         }
-        obj2 = obj1.arrayGet(2);
+        obj2 = boxArray->get(2);
         if (obj2.isNum()) {
             tmp.x2 = obj2.getNum();
         } else {
             ok = false;
         }
-        obj2 = obj1.arrayGet(3);
+        obj2 = boxArray->get(3);
         if (obj2.isNum()) {
             tmp.y2 = obj2.getNum();
         } else {
@@ -315,13 +316,13 @@ Page::Page(PDFDoc *docA, int numA, Object &&pageDict, Ref pageRefA, std::unique_
     }
 
     if (annotsObj.isArrayOfLengthAtLeast(10000)) {
-        error(errSyntaxError, -1, "Page annotations object (page {0:d}) is likely malformed. Too big: ({1:d})", num, annotsObj.arrayGetLength());
+        error(errSyntaxError, -1, "Page annotations object (page {0:d}) is likely malformed. Too big: ({1:d})", num, annotsObj.getArray()->getLength());
         goto err2;
     }
     if (annotsObj.isRef()) {
         auto resolvedObj = getAnnotsObject();
         if (resolvedObj.isArrayOfLengthAtLeast(10000)) {
-            error(errSyntaxError, -1, "Page annotations object (page {0:d}) is likely malformed. Too big: ({1:d})", num, resolvedObj.arrayGetLength());
+            error(errSyntaxError, -1, "Page annotations object (page {0:d}) is likely malformed. Too big: ({1:d})", num, resolvedObj.getArray()->getLength());
             goto err2;
         }
         if (!resolvedObj.isArray()) {
@@ -515,8 +516,7 @@ void Page::removeAnnot(const std::shared_ptr<Annot> &annot)
 
     pageLocker();
     Object annArrayObj = getAnnotsObject();
-    if (annArrayObj.isArray()) {
-        Array *annArray = annArrayObj.getArray();
+    if (Array *annArray = annArrayObj.getIfArray()) {
         int idx = -1;
         // Get annotation position
         for (int i = 0; idx == -1 && i < annArray->getLength(); ++i) {

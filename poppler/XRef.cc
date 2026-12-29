@@ -743,8 +743,9 @@ bool XRef::readXRefStream(Stream *xrefStr, Goffset *pos)
     if (!obj.isArrayOfLengthAtLeast(3)) {
         return false;
     }
+    const Array *wArray = obj.getArray();
     for (int i = 0; i < 3; ++i) {
-        Object obj2 = obj.arrayGet(i);
+        Object obj2 = wArray->get(i);
         if (!obj2.isInt()) {
             return false;
         }
@@ -765,14 +766,14 @@ bool XRef::readXRefStream(Stream *xrefStr, Goffset *pos)
     }
 
     const Object &idx = dict->lookupNF("Index");
-    if (idx.isArray()) {
-        for (int i = 0; i + 1 < idx.arrayGetLength(); i += 2) {
-            obj = idx.arrayGet(i);
+    if (const Array *indexArray = idx.getIfArray()) {
+        for (int i = 0; i + 1 < indexArray->getLength(); i += 2) {
+            obj = indexArray->get(i);
             if (!obj.isInt()) {
                 return false;
             }
             int first = obj.getInt();
-            obj = idx.arrayGet(i + 1);
+            obj = indexArray->get(i + 1);
             if (!obj.isInt()) {
                 return false;
             }

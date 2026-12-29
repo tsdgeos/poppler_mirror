@@ -194,11 +194,12 @@ std::unique_ptr<Stream> Stream::addFilters(std::unique_ptr<Stream> str, Dict *di
     }
     if (obj.isName()) {
         str = makeFilter(obj.getNameString(), std::move(str), &params, recursion, dict);
-    } else if (obj.isArray()) {
-        for (i = 0; i < obj.arrayGetLength(); ++i) {
-            obj2 = obj.arrayGet(i, recursion);
-            if (params.isArray()) {
-                params2 = params.arrayGet(i, recursion);
+    } else if (const Array *filtersArray = obj.getIfArray()) {
+        const Array *paramsArray = params.isArray() ? params.getArray() : nullptr;
+        for (i = 0; i < filtersArray->getLength(); ++i) {
+            obj2 = filtersArray->get(i, recursion);
+            if (paramsArray) {
+                params2 = paramsArray->get(i, recursion);
             } else {
                 params2.setToNull();
             }
@@ -607,23 +608,25 @@ ImageStream::ImageStream(Stream *strA, int widthA, int nCompsA, int nBitsA)
     nComps = nCompsA;
     nBits = nBitsA;
 
-    nVals = width * nComps;
-    inputLineSize = (nVals * nBits + 7) >> 3;
-    if (nComps <= 0 || nBits <= 0 || nVals > INT_MAX / nBits - 7 || width > INT_MAX / nComps) {
+    // The checked math does this
+    // nVals = width * nComps;
+    // inputLineSize = (nVals * nBits + 7) >> 3;
+    if (width < 0 || nComps <= 0 || nBits <= 0 || checkedMultiply(width, nComps, &nVals) || checkedMultiply(nVals, nBits, &inputLineSize) || checkedAdd(inputLineSize, 7, &inputLineSize)) {
+        nVals = 0;
         inputLineSize = -1;
-    }
-    inputLine = static_cast<unsigned char *>(gmallocn_checkoverflow(inputLineSize, sizeof(char)));
-    if (nBits == 8) {
-        imgLine = inputLine;
+        imgLineSize = -1;
     } else {
+        inputLineSize >>= 3;
         if (nBits == 1) {
             imgLineSize = (nVals + 7) & ~7;
         } else {
             imgLineSize = nVals;
         }
-        if (nComps <= 0 || width > INT_MAX / nComps) {
-            imgLineSize = -1;
-        }
+    }
+    inputLine = static_cast<unsigned char *>(gmallocn_checkoverflow(inputLineSize, sizeof(char)));
+    if (nBits == 8) {
+        imgLine = inputLine;
+    } else {
         imgLine = static_cast<unsigned char *>(gmallocn_checkoverflow(imgLineSize, sizeof(unsigned char)));
     }
     imgIdx = nVals;

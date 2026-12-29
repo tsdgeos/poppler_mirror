@@ -83,12 +83,12 @@ public:
     const PDFRectangle &getTrimBox() const { return trimBox; }
     const PDFRectangle &getArtBox() const { return artBox; }
     int getRotate() const { return rotate; }
-    Dict *getBoxColorInfo() { return boxColorInfo.isDict() ? boxColorInfo.getDict() : nullptr; }
-    Dict *getGroup() { return group.isDict() ? group.getDict() : nullptr; }
+    Dict *getBoxColorInfo() { return boxColorInfo.getIfDict(); }
+    Dict *getGroup() { return group.getIfDict(); }
     Stream *getMetadata() { return metadata.isStream() ? metadata.getStream() : nullptr; }
-    Dict *getPieceInfo() { return pieceInfo.isDict() ? pieceInfo.getDict() : nullptr; }
-    Dict *getSeparationInfo() { return separationInfo.isDict() ? separationInfo.getDict() : nullptr; }
-    Dict *getResourceDict() { return resources.isDict() ? resources.getDict() : nullptr; }
+    Dict *getPieceInfo() { return pieceInfo.getIfDict(); }
+    Dict *getSeparationInfo() { return separationInfo.getIfDict(); }
+    Dict *getResourceDict() { return resources.getIfDict(); }
     Object *getResourceDictObject() { return &resources; }
     void replaceResource(Object &&obj1) { resources = std::move(obj1); }
 

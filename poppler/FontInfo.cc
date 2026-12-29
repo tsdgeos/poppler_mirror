@@ -132,13 +132,14 @@ void FontInfoScanner::scanFonts(XRef *xrefA, Dict *resDict, std::vector<FontInfo
 
                 if (obj2.isStream()) {
                     Ref resourcesRef;
-                    const Object resObj = obj2.getStream()->getDict()->lookup("Resources", &resourcesRef);
+                    const Object streamResourcesObj = obj2.getStream()->getDict()->lookup("Resources", &resourcesRef);
                     if (!visitedObjects.insert(resourcesRef)) {
                         continue;
                     }
 
-                    if (resObj.isDict() && resObj.getDict() != resDict) {
-                        scanFonts(xrefA, resObj.getDict(), fontsList);
+                    Dict *streamResourcesDict = streamResourcesObj.getIfDict();
+                    if (streamResourcesDict && streamResourcesDict != resDict) {
+                        scanFonts(xrefA, streamResourcesDict, fontsList);
                     }
                 }
             }

@@ -62,6 +62,7 @@
 #include "parseargs.h"
 #include "goo/gmem.h"
 #include "goo/GooString.h"
+#include "goo/gfile.h"
 #include "goo/ImgWriter.h"
 #include "goo/JpegWriter.h"
 #include "goo/PNGWriter.h"
@@ -409,7 +410,7 @@ static void writePageImage(GooString *filename)
 #endif
         file = stdout;
     } else {
-        file = fopen(filename->c_str(), "wb");
+        file = openFile(filename->c_str(), "wb");
     }
 
     if (!file) {
@@ -589,7 +590,7 @@ static void beginDocument(GooString *inputFileName, GooString *outputFileName, d
 #endif
                 output_file = stdout;
             } else {
-                output_file = fopen(outputFileName->c_str(), "wb");
+                output_file = openFile(outputFileName->c_str(), "wb");
                 if (!output_file) {
                     fprintf(stderr, "Error opening output file %s\n", outputFileName->c_str());
                     exit(2);
@@ -1118,7 +1119,7 @@ int main(int argc, char *argv[])
             exit(4);
         }
     } else {
-        profile = make_GfxLCMSProfilePtr(cmsCreate_sRGBProfile());
+        profile = GfxState::sRGBProfile();
     }
 #endif
 

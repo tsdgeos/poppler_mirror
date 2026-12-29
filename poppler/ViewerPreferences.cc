@@ -5,7 +5,7 @@
 // This file is licensed under the GPLv2 or later
 //
 // Copyright 2011 Pino Toscano <pino@kde.org>
-// Copyright 2017, 2020, 2022, 2025 Albert Astals Cid <aacid@kde.org>
+// Copyright 2017, 2020, 2022, 2025, 2026 Albert Astals Cid <aacid@kde.org>
 // Copyright 2019 Marek Kasik <mkasik@redhat.com>
 // Copyright 2026 Stefan Brüns <stefan.bruens@rwth-aachen.de>
 //
@@ -89,8 +89,7 @@ ViewerPreferences::ViewerPreferences(const Dict &prefDict)
     }
 
     obj = prefDict.lookup("PrintPageRange");
-    if (obj.isArray()) {
-        Array *range = obj.getArray();
+    if (const Array *range = obj.getIfArray()) {
         int length = range->getLength();
         int pageNumber1, pageNumber2;
 

@@ -49,7 +49,9 @@
 
 #include <config.h>
 
+#include <algorithm>
 #include <cstring>
+#include <optional>
 #include "CairoFontEngine.h"
 #include "CairoOutputDev.h"
 #include "GlobalParams.h"
@@ -360,23 +362,37 @@ err2:
 
 static const cairo_user_data_key_t type3_font_key = { 0 };
 
+// Cairo enlarges the glyphs shown by other glyphs at every level, and
+// draws them several times. It fails when they get too big.
+constexpr size_t maxType3GlyphDepth = 3;
+
 struct type3_font_info_t
 {
-    type3_font_info_t(const std::shared_ptr<GfxFont> &fontA, PDFDoc *docA, CairoFontEngine *fontEngineA, CairoOutputDev *outputDevA, Gfx *gfxA) : font(fontA), doc(docA), fontEngine(fontEngineA), outputDev(outputDevA), gfx(gfxA) { }
+    type3_font_info_t(const std::shared_ptr<GfxFont> &fontA, PDFDoc *docA, CairoFontEngine *fontEngineA, bool printingA) : font(fontA), doc(docA), fontEngine(fontEngineA), printing(printingA), outputDev(std::make_unique<CairoOutputDev>())
+    {
+        outputDev->setPrinting(printing);
+
+        Dict *resDict = std::static_pointer_cast<Gfx8BitFont>(font)->getResources();
+        const std::array<double, 4> &mat = font->getFontBBox();
+        PDFRectangle box;
+        box.x1 = mat[0];
+        box.y1 = mat[1];
+        box.x2 = mat[2];
+        box.y2 = mat[3];
+        gfx = std::make_unique<Gfx>(doc, outputDev.get(), resDict, box, nullptr);
+    }
 
     std::shared_ptr<GfxFont> font;
     PDFDoc *doc;
     CairoFontEngine *fontEngine;
-    CairoOutputDev *outputDev;
-    Gfx *gfx;
+    bool printing;
+    std::unique_ptr<CairoOutputDev> outputDev;
+    std::unique_ptr<Gfx> gfx;
 };
 
 static void _free_type3_font_info(void *closure)
 {
-    auto *info = static_cast<type3_font_info_t *>(closure);
-    delete info->gfx;
-    delete info->outputDev;
-    delete info;
+    delete static_cast<type3_font_info_t *>(closure);
 }
 
 static cairo_status_t _init_type3_glyph(cairo_scaled_font_t *scaled_font, cairo_t * /*cr*/, cairo_font_extents_t *extents)
@@ -417,6 +433,28 @@ static cairo_status_t _render_type3_glyph(cairo_scaled_font_t *scaled_font, unsi
         return CAIRO_STATUS_SUCCESS;
     }
 
+    charProc = charProcs->getVal(glyph);
+    if (!charProc.isStream()) {
+        error(errSyntaxError, -1, "Type3 character /{0:r} value not a stream", &charProcs->getKey(glyph));
+        return CAIRO_STATUS_SUCCESS;
+    }
+
+    auto &glyphsDrawing = info->fontEngine->type3GlyphsDrawing;
+    const std::pair<Ref, unsigned long> glyphDrawing { *info->font->getID(), glyph };
+    if (glyphsDrawing.size() >= maxType3GlyphDepth || std::ranges::find(glyphsDrawing, glyphDrawing) != glyphsDrawing.end()) {
+        error(errSyntaxError, -1, "Type3 character /{0:r} is already being drawn, or nested too deeply", &charProcs->getKey(glyph));
+        return CAIRO_STATUS_SUCCESS;
+    }
+
+    // The Gfx of the font may be in use by the glyph that shows this one,
+    // and it cannot display two streams at the same time.
+    std::optional<type3_font_info_t> nestedInfo;
+    if (!glyphsDrawing.empty()) {
+        nestedInfo.emplace(info->font, info->doc, info->fontEngine, info->printing);
+        info = &*nestedInfo;
+    }
+    glyphsDrawing.push_back(glyphDrawing);
+
     const std::array<double, 6> &mat = info->font->getFontMatrix();
     matrix.xx = mat[0];
     matrix.yx = mat[1];
@@ -430,20 +468,15 @@ static cairo_status_t _render_type3_glyph(cairo_scaled_font_t *scaled_font, unsi
 
     cairo_set_source(cr, cairo_user_scaled_font_get_foreground_marker(scaled_font));
 
-    CairoOutputDev *output_dev = info->outputDev;
+    CairoOutputDev *output_dev = info->outputDev.get();
     output_dev->setCairo(cr);
 
-    gfx = info->gfx;
+    gfx = info->gfx.get();
     gfx->saveState();
 
     output_dev->startDoc(info->doc, info->fontEngine);
     output_dev->startType3Render(gfx->getXRef());
     output_dev->setType3RenderType(color ? CairoOutputDev::Type3RenderColor : CairoOutputDev::Type3RenderMask);
-    charProc = charProcs->getVal(glyph);
-    if (!charProc.isStream()) {
-        error(errSyntaxError, -1, "Type3 character /{0:r} value not a stream", &charProcs->getKey(glyph));
-        return CAIRO_STATUS_SUCCESS;
-    }
     Object charProcResObject = charProc.getStream()->getDict()->lookup("Resources");
     if (charProcResObject.isDict()) {
         gfx->pushResources(charProcResObject.getDict());
@@ -468,6 +501,8 @@ static cairo_status_t _render_type3_glyph(cairo_scaled_font_t *scaled_font, unsi
         metrics->height = bbox[3] - bbox[1];
     }
     gfx->restoreState();
+    output_dev->endType3Render();
+    glyphsDrawing.pop_back();
 
     status = CAIRO_STATUS_SUCCESS;
 
@@ -506,19 +541,7 @@ CairoType3Font *CairoType3Font::create(const std::shared_ptr<GfxFont> &gfxFont, 
     cairo_user_font_face_set_render_color_glyph_func(font_face, _render_type3_color_glyph);
     cairo_user_font_face_set_render_glyph_func(font_face, _render_type3_noncolor_glyph);
 
-    auto *output_dev = new CairoOutputDev();
-    output_dev->setPrinting(printing);
-
-    Dict *resDict = std::static_pointer_cast<Gfx8BitFont>(gfxFont)->getResources();
-    const std::array<double, 4> &mat = gfxFont->getFontBBox();
-    PDFRectangle box;
-    box.x1 = mat[0];
-    box.y1 = mat[1];
-    box.x2 = mat[2];
-    box.y2 = mat[3];
-    Gfx *gfx = new Gfx(doc, output_dev, resDict, box, nullptr);
-
-    auto *info = new type3_font_info_t(gfxFont, doc, fontEngine, output_dev, gfx);
+    auto *info = new type3_font_info_t(gfxFont, doc, fontEngine, printing);
     cairo_font_face_set_user_data(font_face, &type3_font_key, reinterpret_cast<void *>(info), _free_type3_font_info);
 
     const std::array<const char *, 256> &enc = std::static_pointer_cast<Gfx8BitFont>(gfxFont)->getEncoding();

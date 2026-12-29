@@ -115,9 +115,10 @@ static bool isRGBColor(Object *value)
         return false;
     }
 
+    const Array *rgbArray = value->getArray();
     bool okay = true;
     for (int i = 0; i < 3; i++) {
-        Object obj = value->arrayGet(i);
+        Object obj = rgbArray->get(i);
         if (!obj.isNum()) {
             okay = false;
             break;
@@ -158,12 +159,13 @@ static bool isTextString(Object *value)
         if (!value->isArray())                                                                                                                                                                                                                 \
             return (allowSingle) ? checkItem(value) : false;                                                                                                                                                                                   \
                                                                                                                                                                                                                                                \
-        if ((length) && value->arrayGetLength() != (length))                                                                                                                                                                                   \
+        const Array *valueArray = value->getArray();                                                                                                                                                                                           \
+        if ((length) && valueArray->getLength() != (length))                                                                                                                                                                                   \
             return false;                                                                                                                                                                                                                      \
                                                                                                                                                                                                                                                \
         bool okay = true;                                                                                                                                                                                                                      \
-        for (int i = 0; i < value->arrayGetLength(); i++) {                                                                                                                                                                                    \
-            Object obj = value->arrayGet(i);                                                                                                                                                                                                   \
+        for (int i = 0; i < valueArray->getLength(); i++) {                                                                                                                                                                                    \
+            Object obj = valueArray->get(i);                                                                                                                                                                                                   \
             if ((!(allowNulls) && obj.isNull()) || !checkItem(&obj)) {                                                                                                                                                                         \
                 okay = false;                                                                                                                                                                                                                  \
                 break;                                                                                                                                                                                                                         \
@@ -993,8 +995,9 @@ void StructElement::parse(Dict *element)
         parseAttributes(obj.getDict());
     } else if (obj.isArray()) {
         unsigned attrIndex = getNumAttributes();
-        for (int i = 0; i < obj.arrayGetLength(); i++) {
-            Object iobj = obj.arrayGet(i);
+        const Array *attributesArray = obj.getArray();
+        for (int i = 0; i < attributesArray->getLength(); i++) {
+            Object iobj = attributesArray->get(i);
             if (iobj.isDict()) {
                 attrIndex = getNumAttributes();
                 parseAttributes(iobj.getDict());
@@ -1019,10 +1022,10 @@ void StructElement::parse(Dict *element)
             Object attr = treeRoot->getClassMap()->lookup(classes.getNameString());
             if (attr.isDict()) {
                 parseAttributes(attr.getDict(), true);
-            } else if (attr.isArray()) {
-                for (int i = 0; i < attr.arrayGetLength(); i++) {
+            } else if (const Array *attributesArray = attr.getIfArray()) {
+                for (int i = 0; i < attributesArray->getLength(); i++) {
                     unsigned attrIndex = getNumAttributes();
-                    Object iobj = attr.arrayGet(i);
+                    Object iobj = attributesArray->get(i);
                     if (iobj.isDict()) {
                         attrIndex = getNumAttributes();
                         parseAttributes(iobj.getDict(), true);
@@ -1122,8 +1125,7 @@ StructElement *StructElement::parseChild(const Object *ref, Object *childObj, Re
 void StructElement::parseChildren(Dict *element, RefRecursionChecker &seen)
 {
     Object kids = element->lookup("K");
-    if (kids.isArray()) {
-        Array *kidsArray = kids.getArray();
+    if (const Array *kidsArray = kids.getIfArray()) {
         for (int i = 0; i < kidsArray->getLength(); i++) {
             Object obj = kidsArray->get(i);
             const Object &ref = kidsArray->getNF(i);
@@ -1141,9 +1143,9 @@ void StructElement::parseAttributes(Dict *attributes, bool keepExisting)
     if (owner.isName("UserProperties")) {
         // In this case /P is an array of UserProperty dictionaries
         Object userProperties = attributes->lookup("P");
-        if (userProperties.isArray()) {
-            for (int i = 0; i < userProperties.arrayGetLength(); i++) {
-                Object property = userProperties.arrayGet(i);
+        if (const Array *userPropertiesArray = userProperties.getIfArray()) {
+            for (int i = 0; i < userPropertiesArray->getLength(); i++) {
+                Object property = userPropertiesArray->get(i);
                 if (property.isDict()) {
                     Attribute *attribute = Attribute::parseUserProperty(property.getDict());
                     if (attribute && attribute->isOk()) {

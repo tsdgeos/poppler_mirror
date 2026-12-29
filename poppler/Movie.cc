@@ -6,7 +6,7 @@
 // Hugo Mercier <hmercier31[at]gmail.com> (c) 2008
 // Pino Toscano <pino@kde.org> (c) 2008
 // Carlos Garcia Campos <carlosgc@gnome.org> (c) 2010
-// Albert Astals Cid <aacid@kde.org> (c) 2010, 2017-2019, 2022, 2024
+// Albert Astals Cid <aacid@kde.org> (c) 2010, 2017-2019, 2022, 2024, 2026
 // Evgeny Stambulchik <fnevgeny@gmail.com> (c) 2019
 // g10 Code GmbH, Author: Sune Stolborg Vuorela <sune@vuorela.dk> (c) 2025, 2026
 // Stefan Brüns <stefan.bruens@rwth-aachen.de> (c) 2026
@@ -61,8 +61,7 @@ void MovieActivationParameters::parseMovieActivation(const Object *aDict)
         // byte first.
 
         // UNSUPPORTED
-    } else if (obj1.isArray()) {
-        Array *a = obj1.getArray();
+    } else if (const Array *a = obj1.getIfArray()) {
 
         Object tmp = a->get(0);
         if (tmp.isInt()) {
@@ -83,8 +82,7 @@ void MovieActivationParameters::parseMovieActivation(const Object *aDict)
         duration.units = obj1.getInt();
     } else if (obj1.isString()) {
         // UNSUPPORTED
-    } else if (obj1.isArray()) {
-        Array *a = obj1.getArray();
+    } else if (const Array *a = obj1.getIfArray()) {
 
         Object tmp = a->get(0);
         if (tmp.isInt()) {
@@ -136,12 +134,11 @@ void MovieActivationParameters::parseMovieActivation(const Object *aDict)
     }
 
     obj1 = aDict->dictLookup("FWScale");
-    if (obj1.isArray()) {
+    if (const Array *scale = obj1.getIfArray()) {
         // the presence of that entry implies that the movie is to be played
         // in a floating window
         floatingWindow = true;
 
-        Array *scale = obj1.getArray();
         if (scale->getLength() >= 2) {
             Object tmp = scale->get(1);
             if (tmp.isInt()) {
@@ -155,8 +152,7 @@ void MovieActivationParameters::parseMovieActivation(const Object *aDict)
     }
 
     obj1 = aDict->dictLookup("FWPosition");
-    if (obj1.isArray()) {
-        Array *pos = obj1.getArray();
+    if (const Array *pos = obj1.getIfArray()) {
         if (pos->getLength() >= 2) {
             Object tmp = pos->get(0);
             if (tmp.isNum()) {
@@ -189,8 +185,7 @@ void Movie::parseMovie(const Object *movieDict)
     }
 
     obj1 = movieDict->dictLookup("Aspect");
-    if (obj1.isArray()) {
-        Array *aspect = obj1.getArray();
+    if (const Array *aspect = obj1.getIfArray()) {
         if (aspect->getLength() >= 2) {
             Object tmp = aspect->get(0);
             if (tmp.isNum()) {

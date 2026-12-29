@@ -269,11 +269,10 @@ std::vector<std::string> document::info_keys() const
     }
 
     Object info = d->doc->getDocInfo();
-    if (!info.isDict()) {
+    Dict *info_dict = info.getIfDict();
+    if (!info_dict) {
         return std::vector<std::string>();
     }
-
-    Dict *info_dict = info.getDict();
     std::vector<std::string> keys(info_dict->getLength());
     for (int i = 0; i < info_dict->getLength(); ++i) {
         keys[i] = std::string(info_dict->getKey(i));

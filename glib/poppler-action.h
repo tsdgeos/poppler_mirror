@@ -1,6 +1,7 @@
 /* poppler-action.h: glib interface to poppler
  * Copyright (C) 2004, Red Hat, Inc.
  * Copyright (C) 2026 Maximiliano Sandoval <msandova@protonmail.com>
+ * Copyright (C) 2026 Jan-Joost Spanjers <oss@hiberis.nl>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -330,7 +331,7 @@ struct _PopplerActionMovie
  * @type: action type (%POPPLER_ACTION_RENDITION)
  * @title: action title
  * @op: operation
- * @media: media
+ * @media: media, or %NULL if the action has no media to play
  *
  * Play multimedia content.
  *

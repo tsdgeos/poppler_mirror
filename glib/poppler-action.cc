@@ -454,12 +454,12 @@ static AnnotMovie *find_annot_movie_for_action(PopplerDocument *document, const 
             }
 
             Object annots = p->getAnnotsObject();
-            if (annots.isArray()) {
+            if (const Array *annotsArray = annots.getIfArray()) {
                 int j;
                 bool found = false;
 
-                for (j = 0; j < annots.arrayGetLength() && !found; ++j) {
-                    annotObj = annots.arrayGet(j);
+                for (j = 0; j < annotsArray->getLength() && !found; ++j) {
+                    annotObj = annotsArray->get(j);
                     if (annotObj.isDict()) {
                         Object obj1 = annotObj.dictLookup("Subtype");
                         if (!obj1.isName("Movie")) {
@@ -550,8 +550,10 @@ static void build_reset_form(PopplerAction *action, const LinkResetForm *link)
 static void build_rendition(PopplerAction *action, const LinkRendition *link)
 {
     action->rendition.op = link->getOperation();
-    if (link->getMedia()) {
-        action->rendition.media = _poppler_media_new(link->getMedia());
+    const MediaRendition *media = link->getMedia();
+    // A rendition may have neither an embedded file nor a file name, even if it is valid
+    if (media && (media->getIsEmbedded() || media->getFileName())) {
+        action->rendition.media = _poppler_media_new(media);
     }
     // TODO: annotation reference
 }

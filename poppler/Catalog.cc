@@ -338,11 +338,11 @@ bool Catalog::cacheSubTree()
     }
 
     Object kids = pagesList->back().dictLookup("Kids");
-    if (!kids.isArray()) {
+    const Array *kidsArray = kids.getIfArray();
+    if (!kidsArray) {
         error(errSyntaxError, -1, "Kids object (page {0:uld}) is wrong type ({1:s})", pages.size() + 1, kids.getTypeName());
         return false;
     }
-    Array *kidsArray = kids.getArray();
 
     int kidsIdx = kidsIdxList->back();
     if (kidsIdx >= kidsArray->getLength()) {
@@ -377,8 +377,9 @@ bool Catalog::cacheSubTree()
     }
 
     Object kid = kidsArray->get(kidsIdx);
-    if (kid.isDict("Page") || (kid.isDict() && !kid.getDict()->hasKey("Kids"))) {
-        auto attrs = std::make_unique<PageAttrs>(attrsList.back().get(), kid.getDict());
+    Dict *kidDict = kid.getIfDict();
+    if (kidDict && (kidDict->is("Page") || !kidDict->hasKey("Kids"))) {
+        auto attrs = std::make_unique<PageAttrs>(attrsList.back().get(), kidDict);
         auto p = std::make_unique<Page>(doc, pages.size() + 1, std::move(kid), kidRef.getRef(), std::move(attrs));
         if (!p->isOk()) {
             error(errSyntaxError, -1, "Failed to create page (page {0:uld})", pages.size() + 1);
@@ -398,8 +399,8 @@ bool Catalog::cacheSubTree()
 
         // This should really be isDict("Pages"), but I've seen at least one
         // PDF file where the /Type entry is missing.
-    } else if (kid.isDict()) {
-        attrsList.push_back(std::make_unique<PageAttrs>(attrsList.back().get(), kid.getDict()));
+    } else if (kidDict) {
+        attrsList.push_back(std::make_unique<PageAttrs>(attrsList.back().get(), kidDict));
         pagesRefList->push_back(kidRef.getRef());
         pagesList->push_back(std::move(kid));
         kidsIdxList->push_back(0);
@@ -479,11 +480,11 @@ const char *Catalog::getDestsName(int i)
 
 std::unique_ptr<LinkDest> Catalog::getDestsDest(int i)
 {
-    Object *obj = getDests();
-    if (!obj->isDict()) {
+    Dict *destsDict = getDests()->getIfDict();
+    if (!destsDict) {
         return nullptr;
     }
-    Object obj1 = obj->dictGetVal(i);
+    Object obj1 = destsDict->getVal(i);
     return createLinkDest(&obj1);
 }
 
@@ -737,9 +738,9 @@ void NameTree::parse(const Object *tree, RefRecursionChecker &seen)
 
     // leaf node
     Object names = tree->dictLookup("Names");
-    if (names.isArray()) {
-        for (int i = 0; i < names.arrayGetLength(); i += 2) {
-            auto entry = std::make_unique<Entry>(*names.getArray(), i);
+    if (const Array *namesArray = names.getIfArray()) {
+        for (int i = 0; i < namesArray->getLength(); i += 2) {
+            auto entry = std::make_unique<Entry>(*namesArray, i);
             entries.push_back(std::move(entry));
         }
     }
@@ -751,8 +752,7 @@ void NameTree::parse(const Object *tree, RefRecursionChecker &seen)
         error(errSyntaxError, -1, "loop in NameTree (numObj: {0:d})", ref.num);
         return;
     }
-    if (kids.isArray()) {
-        Array *kidsArray = kids.getArray();
+    if (const Array *kidsArray = kids.getIfArray()) {
         for (int i = 0; i < kidsArray->getLength(); ++i) {
             const Object kid = kidsArray->get(i, &ref);
             if (!seen.insert(ref)) {
@@ -1304,7 +1304,7 @@ GfxLCMSProfilePtr Catalog::getDisplayProfile()
     if (catDict.isDict()) {
         Object outputIntents = catDict.dictLookup("OutputIntents");
         if (outputIntents.isArrayOfLength(1)) {
-            Object firstElement = outputIntents.arrayGet(0);
+            Object firstElement = outputIntents.getArray()->get(0);
             if (firstElement.isDict()) {
                 Object profile = firstElement.dictLookup("DestOutputProfile");
                 if (profile.isStream()) {

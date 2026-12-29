@@ -77,6 +77,9 @@ public:
     // Use TIFF format for output
     void enableTiff(bool tiff) { outputTiff = tiff; }
 
+    // Store the rendered resolution in PNG and TIFF files
+    void enablePPI(bool ppi) { storePPI = ppi; }
+
     // Use Jpeg format for Jpeg files
     void enableJpeg(bool jpeg) { dumpJPEG = jpeg; }
 
@@ -139,10 +142,11 @@ public:
 private:
     // Sets the output filename with a given file extension
     void setFilename(const char *fileExt);
+    static std::array<double, 2> getResolution(const GfxState *state, int width, int height);
     void listImage(GfxState *state, Object *ref, Stream *str, int width, int height, GfxImageColorMap *colorMap, bool interpolate, bool inlineImg, ImageType imageType);
     void writeImage(GfxState *state, Object *ref, Stream *str, int width, int height, GfxImageColorMap *colorMap, bool inlineImg);
     void writeRawImage(Stream *str, const char *ext);
-    void writeImageFile(ImgWriter *writer, ImageFormat format, const char *ext, Stream *str, int width, int height, GfxImageColorMap *colorMap);
+    void writeImageFile(ImgWriter *writer, ImageFormat format, const char *ext, Stream *str, int width, int height, double hDPI, double vDPI, GfxImageColorMap *colorMap);
     static long getInlineImageLength(Stream *str, int width, int height, GfxImageColorMap *colorMap);
     bool passesSizeFilter(int width, int height) const;
 
@@ -155,6 +159,7 @@ private:
     bool dumpCCITT; // set to dump native CCITT files
     bool outputPNG; // set to output in PNG format
     bool outputTiff; // set to output in TIFF format
+    bool storePPI; // set to store the rendered resolution
     bool pageNames; // set to include page number in file names
     bool printFilenames; // set to print image filenames to stdout after writing
     int pageNum; // current page number

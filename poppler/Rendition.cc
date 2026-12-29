@@ -47,8 +47,7 @@ MediaWindowParameters::MediaWindowParameters()
 void MediaWindowParameters::parseFWParams(const Dict &params)
 {
     Object tmp = params.lookup("D");
-    if (tmp.isArray()) {
-        Array *dim = tmp.getArray();
+    if (const Array *dim = tmp.getIfArray()) {
 
         if (dim->getLength() >= 2) {
             Object dd = dim->get(0);
@@ -244,8 +243,7 @@ void MediaParameters::parseMediaScreenParameters(const Dict &screenDict)
 
     // background color
     tmp = screenDict.lookup("B");
-    if (tmp.isArray()) {
-        Array *color = tmp.getArray();
+    if (const Array *color = tmp.getIfArray()) {
 
         Object component = color->get(0);
         bgColor.r = component.getNum();

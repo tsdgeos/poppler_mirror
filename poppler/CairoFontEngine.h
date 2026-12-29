@@ -122,6 +122,8 @@ public:
 
     std::shared_ptr<CairoFont> getFont(const std::shared_ptr<GfxFont> &gfxFont, PDFDoc *doc, bool printing, XRef *xref);
 
+    std::vector<std::pair<Ref, unsigned long>> type3GlyphsDrawing; // the glyphs of Type 3 fonts that are being drawn
+
 private:
     FT_Library lib;
     mutable std::mutex mutex;

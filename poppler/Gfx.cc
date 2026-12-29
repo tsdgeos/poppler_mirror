@@ -54,6 +54,7 @@
 // Copyright (C) 2025 Arnav V <arnav0872@gmail.com>
 // Copyright (C) 2026 Adam Sampson <ats@offog.org>
 // Copyright (C) 2026 Stefan Brüns <stefan.bruens@rwth-aachen.de>
+// Copyright (C) 2026 Eric Alcaide <ericalcaide1@gmail.com>
 //
 // To see a description of the changes please see the Changelog file that
 // came with your tarball or type make ChangeLog if you are building from git
@@ -600,9 +601,9 @@ void Gfx::display(Object *obj, DisplayType displayType)
         return;
     }
 
-    if (obj->isArray()) {
-        for (int i = 0; i < obj->arrayGetLength(); ++i) {
-            Object obj2 = obj->arrayGet(i);
+    if (const Array *contentsArray = obj->getIfArray()) {
+        for (int i = 0; i < contentsArray->getLength(); ++i) {
+            Object obj2 = contentsArray->get(i);
             if (!obj2.isStream()) {
                 error(errSyntaxError, -1, "Weird page contents");
                 return;
@@ -995,9 +996,10 @@ void Gfx::opSetExtGState(Object args[], int /*numArgs*/)
     }
     obj2 = dict->lookup("D");
     if (obj2.isArrayOfLength(2)) {
+        const Array *dashSpecArray = obj2.getArray();
         Object args2[2];
-        args2[0] = obj2.arrayGet(0);
-        args2[1] = obj2.arrayGet(1);
+        args2[0] = dashSpecArray->get(0);
+        args2[1] = dashSpecArray->get(1);
         if (args2[0].isArray() && args2[1].isNum()) {
             opSetDash(args2, 2);
         }
@@ -1005,9 +1007,9 @@ void Gfx::opSetExtGState(Object args[], int /*numArgs*/)
 #define SET_FONT_FROM_EXTGSTATE 0
 #if SET_FONT_FROM_EXTGSTATE //~ need to add a new version of GfxResources::lookupFont() that
     //~ takes an indirect ref instead of a name
-    if (dict->lookup("Font", &obj2)->isArray() && obj2.arrayGetLength() == 2) {
-        obj2.arrayGet(0, &args2[0]);
-        obj2.arrayGet(1, &args2[1]);
+    if (const Array *fontArray = dict->lookup("Font", &obj2)->getIfArray(); fontArray && fontArray->getLength() == 2) {
+        args2[0] = fontArray->get(0);
+        args2[1] = fontArray->get(1);
         if (args2[0].isDict() && args2[1].isNum()) {
             opSetFont(args2, 2);
         }
@@ -1081,10 +1083,11 @@ void Gfx::opSetExtGState(Object args[], int /*numArgs*/)
         state->setTransfer({});
         out->updateTransfer(state);
     } else if (obj2.isArrayOfLength(4)) {
+        const Array *transferArray = obj2.getArray();
         std::vector<std::unique_ptr<Function>> funcs;
         funcs.resize(4);
         for (int i = 0; i < 4; ++i) {
-            Object obj3 = obj2.arrayGet(i);
+            Object obj3 = transferArray->get(i);
             funcs[i] = Function::parse(&obj3);
             if (!funcs[i]) {
                 break;
@@ -1142,12 +1145,12 @@ void Gfx::opSetExtGState(Object args[], int /*numArgs*/)
             }
             GfxColor backdropColor;
             obj3 = obj2.dictLookup("BC");
-            if ((haveBackdropColor = obj3.isArray())) {
+            if (const Array *backdropArray = obj3.getIfArray(); (haveBackdropColor = backdropArray != nullptr)) {
                 for (int &c : backdropColor.c) {
                     c = 0;
                 }
-                for (int i = 0; i < obj3.arrayGetLength() && i < gfxColorMaxComps; ++i) {
-                    Object obj4 = obj3.arrayGet(i);
+                for (int i = 0; i < backdropArray->getLength() && i < gfxColorMaxComps; ++i) {
+                    Object obj4 = backdropArray->get(i);
                     if (obj4.isNum()) {
                         backdropColor.c[i] = dblToCol(obj4.getNum());
                     }
@@ -1186,8 +1189,7 @@ void Gfx::opSetExtGState(Object args[], int /*numArgs*/)
         }
     }
     obj2 = dict->lookup("Font");
-    if (obj2.isArray()) {
-        Array *fontArray = obj2.getArray();
+    if (const Array *fontArray = obj2.getIfArray()) {
         if (fontArray->getLength() == 2) {
             const Object &fargs0 = fontArray->getNF(0);
             Object fargs1 = fontArray->get(1);
@@ -1221,8 +1223,7 @@ void Gfx::opSetExtGState(Object args[], int /*numArgs*/)
         opSetMiterLimit(&obj2, 1);
     }
     obj2 = dict->lookup("D");
-    if (obj2.isArray()) {
-        Array *dArray = obj2.getArray();
+    if (const Array *dArray = obj2.getIfArray()) {
         if (dArray->getLength() == 2) {
             Object dargs[2];
 
@@ -1264,12 +1265,13 @@ void Gfx::doSoftMask(Object *str, bool alpha, GfxColorSpace *blendingColorSpace,
 
     // get bounding box
     obj1 = dict->lookup("BBox");
-    if (!obj1.isArray()) {
+    const Array *bboxArray = obj1.getIfArray();
+    if (!bboxArray) {
         error(errSyntaxError, getPos(), "Bad form bounding box");
         return;
     }
     for (i = 0; i < 4; ++i) {
-        Object obj2 = obj1.arrayGet(i);
+        Object obj2 = bboxArray->get(i);
         if (obj2.isNum()) [[likely]] {
             bbox[i] = obj2.getNum();
         } else {
@@ -1280,9 +1282,9 @@ void Gfx::doSoftMask(Object *str, bool alpha, GfxColorSpace *blendingColorSpace,
 
     // get matrix
     obj1 = dict->lookup("Matrix");
-    if (obj1.isArray()) {
+    if (const Array *matrixArray = obj1.getIfArray()) {
         for (i = 0; i < 6; ++i) {
-            Object obj2 = obj1.arrayGet(i);
+            Object obj2 = matrixArray->get(i);
             if (obj2.isNum()) [[likely]] {
                 m[i] = obj2.getNum();
             } else {
@@ -1300,7 +1302,7 @@ void Gfx::doSoftMask(Object *str, bool alpha, GfxColorSpace *blendingColorSpace,
 
     // get resources
     obj1 = dict->lookup("Resources");
-    resDict = obj1.isDict() ? obj1.getDict() : nullptr;
+    resDict = obj1.getIfDict();
 
     // draw it
     drawForm(str, resDict, m, bbox, true, true, blendingColorSpace, isolated, knockout, alpha, transferFunc, &backdropColor);
@@ -3289,6 +3291,11 @@ void Gfx::doRadialShFill(GfxRadialShading *shading)
     }
 }
 
+static bool gouraudOutsideClip(double x0, double y0, double x1, double y1, double x2, double y2, const PDFRectangle &clipBox)
+{
+    return std::max({ x0, x1, x2 }) < clipBox.x1 || std::min({ x0, x1, x2 }) > clipBox.x2 || std::max({ y0, y1, y2 }) < clipBox.y1 || std::min({ y0, y1, y2 }) > clipBox.y2;
+}
+
 void Gfx::doGouraudTriangleShFill(GfxGouraudTriangleShading *shading)
 {
     double x0, y0, x1, y1, x2, y2;
@@ -3331,10 +3338,31 @@ void Gfx::doGouraudTriangleShFill(GfxGouraudTriangleShading *shading)
         // Note that using this code in for parameterized shadings might be
         // correct in circumstances (namely if the function is linear in the actual
         // triangle), but in general, it will simply be wrong.
+        const double smallTriangleThreshold = out->gouraudSmallTriangleThreshold();
+        const int nComps = shading->getColorSpace()->getNComps();
         GfxColor color0, color1, color2;
         for (i = 0; i < shading->getNTriangles(); ++i) {
             shading->getTriangle(i, &x0, &y0, &color0, &x1, &y1, &color1, &x2, &y2, &color2);
-            gouraudFillTriangle(x0, y0, &color0, x1, y1, &color1, x2, y2, &color2, shading->getColorSpace()->getNComps(), 0, reusablePath.get(), clipBox);
+            if (gouraudOutsideClip(x0, y0, x1, y1, x2, y2, clipBox)) {
+                continue;
+            }
+            int maxDepth = gouraudMaxDepth;
+            if (smallTriangleThreshold > 0.0) {
+                double dx0, dy0, dx1, dy1, dx2, dy2;
+                state->transform(x0, y0, &dx0, &dy0);
+                state->transform(x1, y1, &dx1, &dy1);
+                state->transform(x2, y2, &dx2, &dy2);
+                const double devWidth = std::max({ dx0, dx1, dx2 }) - std::min({ dx0, dx1, dx2 });
+                const double devHeight = std::max({ dy0, dy1, dy2 }) - std::min({ dy0, dy1, dy2 });
+                const double devExtent = std::max(devWidth, devHeight);
+                if (std::isfinite(devExtent)) {
+                    maxDepth = 0;
+                    for (double extent = devExtent; extent > smallTriangleThreshold && maxDepth < gouraudMaxDepth; extent *= 0.5) {
+                        ++maxDepth;
+                    }
+                }
+            }
+            gouraudFillTriangle(x0, y0, &color0, x1, y1, &color1, x2, y2, &color2, nComps, 0, maxDepth, reusablePath.get(), clipBox);
         }
     }
 }
@@ -3344,12 +3372,8 @@ void Gfx::doGouraudTriangleShFill(GfxGouraudTriangleShading *shading)
         error(errSyntaxError, -1, message);                                                                                                                                                                                                    \
     }
 
-static bool gouraudOutsideClip(double x0, double y0, double x1, double y1, double x2, double y2, const PDFRectangle &clipBox)
-{
-    return std::max({ x0, x1, x2 }) < clipBox.x1 || std::min({ x0, x1, x2 }) > clipBox.x2 || std::max({ y0, y1, y2 }) < clipBox.y1 || std::min({ y0, y1, y2 }) > clipBox.y2;
-}
-
-void Gfx::gouraudFillTriangle(double x0, double y0, GfxColor *color0, double x1, double y1, GfxColor *color1, double x2, double y2, GfxColor *color2, int nComps, int depth, GfxState::ReusablePathIterator *path, const PDFRectangle &clipBox)
+void Gfx::gouraudFillTriangle(double x0, double y0, GfxColor *color0, double x1, double y1, GfxColor *color1, double x2, double y2, GfxColor *color2, int nComps, int depth, int maxDepth, GfxState::ReusablePathIterator *path,
+                              const PDFRectangle &clipBox)
 {
     double x01, y01, x12, y12, x20, y20;
     GfxColor color01, color12, color20;
@@ -3366,8 +3390,16 @@ void Gfx::gouraudFillTriangle(double x0, double y0, GfxColor *color0, double x1,
             break;
         }
     }
-    if (i == nComps || depth == gouraudMaxDepth) {
-        state->setFillColor(*color0);
+    if (i == nComps || depth == maxDepth) {
+        if (i < nComps && maxDepth < gouraudMaxDepth) {
+            GfxColor meanColor = {};
+            for (int j = 0; j < nComps; ++j) {
+                meanColor.c[j] = static_cast<GfxColorComp>((static_cast<int64_t>(color0->c[j]) + static_cast<int64_t>(color1->c[j]) + static_cast<int64_t>(color2->c[j])) / 3);
+            }
+            state->setFillColor(meanColor);
+        } else {
+            state->setFillColor(*color0);
+        }
         out->updateFillColor(state);
 
         path->reset();
@@ -3398,10 +3430,10 @@ void Gfx::gouraudFillTriangle(double x0, double y0, GfxColor *color0, double x1,
             color12.c[i] = safeAverage(color1->c[i], color2->c[i]);
             color20.c[i] = safeAverage(color2->c[i], color0->c[i]);
         }
-        gouraudFillTriangle(x0, y0, color0, x01, y01, &color01, x20, y20, &color20, nComps, depth + 1, path, clipBox);
-        gouraudFillTriangle(x01, y01, &color01, x1, y1, color1, x12, y12, &color12, nComps, depth + 1, path, clipBox);
-        gouraudFillTriangle(x01, y01, &color01, x12, y12, &color12, x20, y20, &color20, nComps, depth + 1, path, clipBox);
-        gouraudFillTriangle(x20, y20, &color20, x12, y12, &color12, x2, y2, color2, nComps, depth + 1, path, clipBox);
+        gouraudFillTriangle(x0, y0, color0, x01, y01, &color01, x20, y20, &color20, nComps, depth + 1, maxDepth, path, clipBox);
+        gouraudFillTriangle(x01, y01, &color01, x1, y1, color1, x12, y12, &color12, nComps, depth + 1, maxDepth, path, clipBox);
+        gouraudFillTriangle(x01, y01, &color01, x12, y12, &color12, x20, y20, &color20, nComps, depth + 1, maxDepth, path, clipBox);
+        gouraudFillTriangle(x20, y20, &color20, x12, y12, &color12, x2, y2, color2, nComps, depth + 1, maxDepth, path, clipBox);
     }
 }
 void Gfx::gouraudFillTriangle(double x0, double y0, double color0, double x1, double y1, double color1, double x2, double y2, double color2, double refineColorThreshold, int depth, GfxGouraudTriangleShading *shading,
@@ -4354,8 +4386,7 @@ void Gfx::doImage(Object *ref, Stream *str, bool inlineImg)
             obj1 = dict->lookup("D");
         }
         if (obj1.isArray()) {
-            Object obj2;
-            obj2 = obj1.arrayGet(0);
+            Object obj2 = obj1.getArray()->get(0);
             // Table 4.39 says /Decode must be [1 0] or [0 1]. Adobe
             // accepts [1.0 0.0] as well.
             if (obj2.isNum() && obj2.getNum() >= 0.9) {
@@ -4373,9 +4404,7 @@ void Gfx::doImage(Object *ref, Stream *str, bool inlineImg)
                 return;
             }
             const int n = height * ((width + 7) / 8);
-            for (int i = 0; i < n; ++i) {
-                str->getChar();
-            }
+            (void)str->discardChars(n);
             str->close();
 
             // draw it
@@ -4588,16 +4617,16 @@ void Gfx::doImage(Object *ref, Stream *str, bool inlineImg)
             }
             // handle the Matte entry
             obj1 = maskDict->lookup("Matte");
-            if (obj1.isArray()) {
-                if (obj1.getArray()->getLength() != colorMap.getColorSpace()->getNComps()) {
-                    error(errSyntaxError, -1, "Matte entry should have {0:d} components but has {1:d}", colorMap.getColorSpace()->getNComps(), obj1.getArray()->getLength());
+            if (const Array *matteArray = obj1.getIfArray()) {
+                if (matteArray->getLength() != colorMap.getColorSpace()->getNComps()) {
+                    error(errSyntaxError, -1, "Matte entry should have {0:d} components but has {1:d}", colorMap.getColorSpace()->getNComps(), matteArray->getLength());
                 } else if (maskWidth != width || maskHeight != height) {
                     error(errSyntaxError, -1, "Softmask with matte entry {0:d} x {1:d} must have same geometry as the image {2:d} x {3:d}", maskWidth, maskHeight, width, height);
                 } else {
                     GfxColor matteColor;
                     int colorMapI;
                     for (colorMapI = 0; colorMapI < colorMap.getColorSpace()->getNComps(); colorMapI++) {
-                        Object obj2 = obj1.getArray()->get(colorMapI);
+                        Object obj2 = matteArray->get(colorMapI);
                         if (!obj2.isNum()) {
                             error(errSyntaxError, -1, "Matte entry {0:d} should be a number but it's of type {1:d}", colorMapI, obj2.getType());
 
@@ -4611,10 +4640,10 @@ void Gfx::doImage(Object *ref, Stream *str, bool inlineImg)
                 }
             }
             haveSoftMask = true;
-        } else if (maskObj.isArray()) {
+        } else if (const Array *maskArray = maskObj.getIfArray()) {
             // color key mask
-            for (int i = 0; i < maskObj.arrayGetLength() && i < 2 * gfxColorMaxComps; ++i) {
-                obj1 = maskObj.arrayGet(i);
+            for (int i = 0; i < maskArray->getLength() && i < 2 * gfxColorMaxComps; ++i) {
+                obj1 = maskArray->get(i);
                 if (obj1.isInt()) {
                     maskColors[i] = obj1.getInt();
                 } else if (obj1.isReal()) {
@@ -4680,7 +4709,7 @@ void Gfx::doImage(Object *ref, Stream *str, bool inlineImg)
                 obj1 = maskDict->lookup("D");
             }
             if (obj1.isArray()) {
-                Object obj2 = obj1.arrayGet(0);
+                Object obj2 = obj1.getArray()->get(0);
                 // Table 4.39 says /Decode must be [1 0] or [0 1]. Adobe
                 // accepts [1.0 0.0] as well.
                 if (obj2.isNum() && obj2.getNum() >= 0.9) {
@@ -4707,9 +4736,7 @@ void Gfx::doImage(Object *ref, Stream *str, bool inlineImg)
                 return;
             }
             const int n = static_cast<int>(byteCount);
-            for (int i = 0; i < n; ++i) {
-                str->getChar();
-            }
+            (void)str->discardChars(n);
             str->close();
 
             // draw it
@@ -4740,8 +4767,7 @@ bool Gfx::checkTransparencyGroup(Dict *resDict)
     }
     pushResources(resDict);
     Object extGStates = resDict->lookup("ExtGState");
-    if (extGStates.isDict()) {
-        Dict *dict = extGStates.getDict();
+    if (Dict *dict = extGStates.getIfDict()) {
         for (int i = 0; i < dict->getLength() && !transpGroup; i++) {
             GfxBlendMode mode;
 
@@ -4830,13 +4856,14 @@ void Gfx::doForm(Object *str)
 
     // get bounding box
     Object bboxObj = dict->lookup("BBox");
-    if (!bboxObj.isArray()) {
+    const Array *bboxArray = bboxObj.getIfArray();
+    if (!bboxArray) {
         error(errSyntaxError, getPos(), "Bad form bounding box");
         ocState = ocSaved;
         return;
     }
     for (i = 0; i < 4; ++i) {
-        obj1 = bboxObj.arrayGet(i);
+        obj1 = bboxArray->get(i);
         if (obj1.isNum()) [[likely]] {
             bbox[i] = obj1.getNum();
         } else {
@@ -4847,9 +4874,9 @@ void Gfx::doForm(Object *str)
 
     // get matrix
     Object matrixObj = dict->lookup("Matrix");
-    if (matrixObj.isArray()) {
+    if (const Array *matrixArray = matrixObj.getIfArray()) {
         for (i = 0; i < 6; ++i) {
-            obj1 = matrixObj.arrayGet(i);
+            obj1 = matrixArray->get(i);
             if (obj1.isNum()) [[likely]] {
                 m[i] = obj1.getNum();
             } else {
@@ -4867,7 +4894,7 @@ void Gfx::doForm(Object *str)
 
     // get resources
     Object resObj = dict->lookup("Resources");
-    resDict = resObj.isDict() ? resObj.getDict() : nullptr;
+    resDict = resObj.getIfDict();
 
     // check for a transparency group
     transpGroup = isolated = knockout = false;
@@ -5300,12 +5327,13 @@ void Gfx::drawAnnot(Object *str, AnnotBorder *border, AnnotColor *aColor, double
 
         // get the form bounding box
         Object bboxObj = dict->lookup("BBox");
-        if (!bboxObj.isArray()) {
+        const Array *bboxArray = bboxObj.getIfArray();
+        if (!bboxArray) {
             error(errSyntaxError, getPos(), "Bad form bounding box");
             return;
         }
         for (i = 0; i < 4; ++i) {
-            Object obj1 = bboxObj.arrayGet(i);
+            Object obj1 = bboxArray->get(i);
             if (obj1.isNum()) [[likely]] {
                 bbox[i] = obj1.getNum();
             } else {
@@ -5317,8 +5345,9 @@ void Gfx::drawAnnot(Object *str, AnnotBorder *border, AnnotColor *aColor, double
         // get the form matrix
         Object matrixObj = dict->lookup("Matrix");
         if (matrixObj.isArrayOfLengthAtLeast(6)) {
+            const Array *matrixArray = matrixObj.getArray();
             for (i = 0; i < 6; ++i) {
-                Object obj1 = matrixObj.arrayGet(i);
+                Object obj1 = matrixArray->get(i);
                 if (obj1.isNum()) [[likely]] {
                     m[i] = obj1.getNum();
                 } else {
@@ -5407,7 +5436,7 @@ void Gfx::drawAnnot(Object *str, AnnotBorder *border, AnnotColor *aColor, double
 
         // get the resources
         Object resObj = dict->lookup("Resources");
-        resDict = resObj.isDict() ? resObj.getDict() : nullptr;
+        resDict = resObj.getIfDict();
 
         // draw it
         drawForm(str, resDict, m, bbox);

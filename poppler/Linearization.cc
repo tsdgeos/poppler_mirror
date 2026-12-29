@@ -6,7 +6,7 @@
 //
 // Copyright 2010, 2012 Hib Eris <hib@hiberis.nl>
 // Copyright 2015 Jason Crain <jason@aquaticape.us>
-// Copyright 2017, 2019, 2025 Albert Astals Cid <aacid@kde.org>
+// Copyright 2017, 2019, 2025, 2026 Albert Astals Cid <aacid@kde.org>
 // Copyright 2019 Adam Reichold <adam.reichold@t-online.de>
 // Copyright 2019 Even Rouault <even.rouault@spatialys.com>
 // Copyright 2025 g10 Code GmbH, Author: Sune Stolborg Vuorela <sune@vuorela.dk>
@@ -65,7 +65,7 @@ unsigned int Linearization::getHintsOffset() const
     int hintsOffset;
 
     Object obj1, obj2;
-    if (linDict.isDict() && (obj1 = linDict.dictLookup("H"), obj1.isArrayOfLengthAtLeast(2)) && (obj2 = obj1.arrayGet(0), obj2.isInt()) && obj2.getInt() > 0) {
+    if (linDict.isDict() && (obj1 = linDict.dictLookup("H"), obj1.isArrayOfLengthAtLeast(2)) && (obj2 = obj1.getArray()->get(0), obj2.isInt()) && obj2.getInt() > 0) {
         hintsOffset = obj2.getInt();
     } else {
         error(errSyntaxWarning, -1, "Hints table offset in linearization table is invalid");
@@ -80,7 +80,7 @@ unsigned int Linearization::getHintsLength() const
     int hintsLength;
 
     Object obj1, obj2;
-    if (linDict.isDict() && (obj1 = linDict.dictLookup("H"), obj1.isArrayOfLengthAtLeast(2)) && (obj2 = obj1.arrayGet(1), obj2.isInt()) && obj2.getInt() > 0) {
+    if (linDict.isDict() && (obj1 = linDict.dictLookup("H"), obj1.isArrayOfLengthAtLeast(2)) && (obj2 = obj1.getArray()->get(1), obj2.isInt()) && obj2.getInt() > 0) {
         hintsLength = obj2.getInt();
     } else {
         error(errSyntaxWarning, -1, "Hints table length in linearization table is invalid");
@@ -96,7 +96,7 @@ unsigned int Linearization::getHintsOffset2() const
 
     Object obj1;
     if (linDict.isDict() && (obj1 = linDict.dictLookup("H"), obj1.isArrayOfLengthAtLeast(4))) {
-        Object obj2 = obj1.arrayGet(2);
+        Object obj2 = obj1.getArray()->get(2);
         if (obj2.isInt() && obj2.getInt() > 0) {
             hintsOffset2 = obj2.getInt();
         } else {
@@ -114,7 +114,7 @@ unsigned int Linearization::getHintsLength2() const
 
     Object obj1;
     if (linDict.isDict() && (obj1 = linDict.dictLookup("H"), obj1.isArrayOfLengthAtLeast(4))) {
-        Object obj2 = obj1.arrayGet(3);
+        Object obj2 = obj1.getArray()->get(3);
         if (obj2.isInt() && obj2.getInt() > 0) {
             hintsLength2 = obj2.getInt();
         } else {
@@ -129,7 +129,7 @@ unsigned int Linearization::getHintsLength2() const
 int Linearization::getObjectNumberFirst() const
 {
     int objectNumberFirst = 0;
-    if (linDict.isDict() && linDict.getDict()->lookupInt("O", {}, &objectNumberFirst) && objectNumberFirst > 0) {
+    if (Dict *dict = linDict.getIfDict(); dict && dict->lookupInt("O", {}, &objectNumberFirst) && objectNumberFirst > 0) {
         return objectNumberFirst;
     }
     error(errSyntaxWarning, -1, "Object number of first page in linearization table is invalid");
@@ -139,7 +139,7 @@ int Linearization::getObjectNumberFirst() const
 unsigned int Linearization::getEndFirst() const
 {
     int pageEndFirst = 0;
-    if (linDict.isDict() && linDict.getDict()->lookupInt("E", {}, &pageEndFirst) && pageEndFirst > 0) {
+    if (Dict *dict = linDict.getIfDict(); dict && dict->lookupInt("E", {}, &pageEndFirst) && pageEndFirst > 0) {
         return pageEndFirst;
     }
     error(errSyntaxWarning, -1, "First page end offset in linearization table is invalid");
@@ -149,7 +149,7 @@ unsigned int Linearization::getEndFirst() const
 int Linearization::getNumPages() const
 {
     int numPages = 0;
-    if (linDict.isDict() && linDict.getDict()->lookupInt("N", {}, &numPages) && numPages > 0) {
+    if (Dict *dict = linDict.getIfDict(); dict && dict->lookupInt("N", {}, &numPages) && numPages > 0) {
         return numPages;
     }
     error(errSyntaxWarning, -1, "Page count in linearization table is invalid");
@@ -159,7 +159,7 @@ int Linearization::getNumPages() const
 unsigned int Linearization::getMainXRefEntriesOffset() const
 {
     int mainXRefEntriesOffset = 0;
-    if (linDict.isDict() && linDict.getDict()->lookupInt("T", {}, &mainXRefEntriesOffset) && mainXRefEntriesOffset > 0) {
+    if (Dict *dict = linDict.getIfDict(); dict && dict->lookupInt("T", {}, &mainXRefEntriesOffset) && mainXRefEntriesOffset > 0) {
         return mainXRefEntriesOffset;
     }
     error(errSyntaxWarning, -1, "Main Xref offset in linearization table is invalid");
@@ -170,8 +170,8 @@ int Linearization::getPageFirst() const
 {
     int pageFirst = 0; // Optional, defaults to 0.
 
-    if (linDict.isDict()) {
-        linDict.getDict()->lookupInt("P", {}, &pageFirst);
+    if (Dict *dict = linDict.getIfDict()) {
+        dict->lookupInt("P", {}, &pageFirst);
     }
 
     if ((pageFirst < 0) || (pageFirst >= getNumPages())) {

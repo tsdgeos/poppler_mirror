@@ -38,6 +38,7 @@ qt5_add_simpletest(stress-threads-qt5 stress-threads-qt5.cpp)
 qt5_add_simpletest(poppler-qt5-texts poppler-texts.cpp)
 qt5_add_simpletest(poppler-qt5-page-labels poppler-page-labels.cpp)
 
+qt5_add_qtest(check_qt5_datadir check_datadir.cpp)
 qt5_add_qtest(check_qt5_attachments check_attachments.cpp)
 qt5_add_qtest(check_qt5_dateConversion check_dateConversion.cpp)
 qt5_add_qtest(check_qt5_fonts check_fonts.cpp)

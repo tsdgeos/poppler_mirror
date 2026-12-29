@@ -5,6 +5,8 @@
  * Copyright (C) 2025 Nelson Benítez León <nbenitezl@gmail.com>
  * Copyright (C) 2025, 2026 Albert Astals Cid <aacid@kde.org>
  * Copyright (C) 2026 Daeho Ro <email@daeho.ro>
+ * Copyright (C) 2026 Jan-Joost Spanjers <oss@hiberis.nl>
+ * Copyright (C) 2026 Germán Poo-Caamaño <gpoo@gnome.org>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -84,6 +86,7 @@ static void poppler_page_finalize(GObject *object)
     g_object_unref(page->document);
     page->document = nullptr;
     page->text.reset();
+    page->raw_text.reset();
     page->mutex.~mutex();
 
     /* page->page is owned by the document */
@@ -259,7 +262,12 @@ PopplerPageTransition *poppler_page_get_transition(PopplerPage *page)
 static TextPage *poppler_page_get_text_page(PopplerPage *page)
 {
     std::scoped_lock lock(page->mutex);
-    if (page->text == nullptr) {
+    if (page->text == nullptr && page->raw_text != nullptr) {
+        // Coalescing is most of the cost of the text of a page, so
+        // rendering leaves it until the text is needed
+        page->raw_text->coalesce(true, 0, false);
+        page->text = std::move(page->raw_text);
+    } else if (page->text == nullptr) {
 
         auto text_dev = std::make_unique<TextOutputDev>(nullptr, true, 0, false, false);
         std::unique_ptr<Gfx> gfx = page->page->createGfx(text_dev.get(), 72.0, 72.0, 0, false, /* useMediaBox */
@@ -313,9 +321,9 @@ void poppler_page_render_full(PopplerPage *page, cairo_t *cairo, gboolean printi
     output_dev->setCairo(cairo);
     output_dev->setPrinting(printing);
 
-    if (!printing && page->text == nullptr) {
-        page->text = std::make_shared<TextPage>(false);
-        output_dev->setTextPage(page->text);
+    if (!printing && page->text == nullptr && page->raw_text == nullptr) {
+        page->raw_text = std::make_shared<TextPage>(false);
+        output_dev->setTextPage(page->raw_text);
     } else {
         lock.unlock();
     }

@@ -303,14 +303,14 @@ int main(int argc, char *argv[])
     }
 
     info = doc->getDocInfo();
-    if (info.isDict()) {
-        docTitle = getInfoString(info.getDict(), "Title");
-        author = getInfoString(info.getDict(), "Author");
-        keywords = getInfoString(info.getDict(), "Keywords");
-        subject = getInfoString(info.getDict(), "Subject");
-        date = getInfoDate(info.getDict(), "ModDate");
+    if (Dict *infoDict = info.getIfDict()) {
+        docTitle = getInfoString(infoDict, "Title");
+        author = getInfoString(infoDict, "Author");
+        keywords = getInfoString(infoDict, "Keywords");
+        subject = getInfoString(infoDict, "Subject");
+        date = getInfoDate(infoDict, "ModDate");
         if (!date) {
-            date = getInfoDate(info.getDict(), "CreationDate");
+            date = getInfoDate(infoDict, "CreationDate");
         }
     }
     if (!docTitle) {

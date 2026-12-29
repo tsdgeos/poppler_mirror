@@ -1,9 +1,10 @@
 /* poppler-structure.cc: glib interface to poppler
  *
  * Copyright (C) 2013 Igalia S.L.
- * Copyright (C) 2018, 2025 Albert Astals Cid <aacid@kde.org>
+ * Copyright (C) 2018, 2025, 2026 Albert Astals Cid <aacid@kde.org>
  * Copyright (C) 2025, 2026 g10 Code GmbH, Author: Sune Stolborg Vuorela <sune@vuorela.dk>
  * Copyright (C) 2026 Adam Sampson <ats@offog.org>
+ * Copyright (C) 2026 Jan-Joost Spanjers <oss@hiberis.nl>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -1107,10 +1108,10 @@ static void convert_border_style(const Object *object, PopplerStructureBorderSty
     g_assert(object != nullptr);
     g_assert(values != nullptr);
 
-    if (object->isArray()) {
-        g_assert(object->arrayGetLength() == 4);
+    if (const Array *borderStyleArray = object->getIfArray()) {
+        g_assert(borderStyleArray->getLength() == 4);
         for (guint i = 0; i < 4; i++) {
-            Object item = object->arrayGet(i);
+            Object item = borderStyleArray->get(i);
             values[i] = name_to_enum<PopplerStructureBorderStyle>(&item);
         }
     } else {
@@ -1144,11 +1145,12 @@ static inline void convert_doubles_array(const Object *object, gdouble **values,
     g_assert(n_values != nullptr);
     g_assert(values != nullptr);
 
-    *n_values = object->arrayGetLength();
+    const Array *doublesArray = object->getArray();
+    *n_values = doublesArray->getLength();
     auto *doubles = g_new(gdouble, *n_values);
 
     for (guint i = 0; i < *n_values; i++) {
-        doubles[i] = object->arrayGet(i).getNum();
+        doubles[i] = doublesArray->get(i).getNum();
     }
 
     values = &doubles;
@@ -1159,9 +1161,10 @@ static inline void convert_color(const Object *object, PopplerColor *color)
     g_assert(color != nullptr);
     g_assert(object->isArrayOfLength(3));
 
-    color->red = object->arrayGet(0).getNum() * 65535;
-    color->green = object->arrayGet(1).getNum() * 65535;
-    color->blue = object->arrayGet(2).getNum() * 65535;
+    const Array *colorArray = object->getArray();
+    color->red = colorArray->get(0).getNum() * 65535;
+    color->green = colorArray->get(1).getNum() * 65535;
+    color->blue = colorArray->get(2).getNum() * 65535;
 }
 
 /**
@@ -1248,15 +1251,16 @@ gboolean poppler_structure_element_get_border_color(PopplerStructureElement *pop
     }
 
     g_assert(value->isArray());
-    if (value->arrayGetLength() == 4) {
+    const Array *borderColorArray = value->getArray();
+    if (borderColorArray->getLength() == 4) {
         // One color per side.
         for (guint i = 0; i < 4; i++) {
-            Object item = value->arrayGet(i);
+            Object item = borderColorArray->get(i);
             convert_color(&item, &colors[i]);
         }
     } else {
         // Same color in all sides.
-        g_assert(value->arrayGetLength() == 3);
+        g_assert(borderColorArray->getLength() == 3);
         convert_color(value, &colors[0]);
         colors[1] = colors[2] = colors[3] = colors[0];
     }
@@ -1268,10 +1272,10 @@ static inline void convert_double_or_4_doubles(const Object *object, gdouble *va
 {
     g_assert(object != nullptr);
 
-    if (object->isArray()) {
-        g_assert(object->arrayGetLength() == 4);
+    if (const Array *doublesArray = object->getIfArray()) {
+        g_assert(doublesArray->getLength() == 4);
         for (guint i = 0; i < 4; i++) {
-            value[i] = object->arrayGet(i).getNum();
+            value[i] = doublesArray->get(i).getNum();
         }
     } else {
         g_assert(object->isNum());
@@ -1982,11 +1986,12 @@ gchar **poppler_structure_element_get_table_headers(PopplerStructureElement *pop
 
     g_assert(value->isArray());
 
-    const guint n_values = value->arrayGetLength();
+    const Array *headersArray = value->getArray();
+    const guint n_values = headersArray->getLength();
     auto **result = g_new0(gchar *, n_values + 1);
 
     for (guint i = 0; i < n_values; i++) {
-        Object item = value->arrayGet(i);
+        Object item = headersArray->get(i);
 
         if (item.isString()) {
             result[i] = _poppler_goo_string_to_utf8(item.getString());

@@ -43,6 +43,7 @@
 // Copyright (C) 2025 Arnav V <arnav0872@gmail.com>
 // Copyright (C) 2026 Adam Sampson <ats@offog.org>
 // Copyright (C) 2026 Aditya Tiwari <suntiwari3495@gmail.com>
+// Copyright (C) 2026 Kenneth Topp <toppk@bllue.org>
 //
 // To see a description of the changes please see the Changelog file that
 // came with your tarball or type make ChangeLog if you are building from git
@@ -91,6 +92,7 @@
 #include "PDFDoc.h"
 #include "UTF.h"
 #include "goo/gmem.h"
+#include "goo/ScopeGuard.h"
 
 #if USE_CMS
 #    include <lcms2.h>
@@ -1683,9 +1685,9 @@ void PSOutputDev::writeDocSetup(Catalog *catalog, const std::vector<int> &pageLi
             setupResources(obj1.getDict());
         }
         obj1 = acroForm->dictLookup("Fields");
-        if (obj1.isArray()) {
-            for (int i = 0; i < obj1.arrayGetLength(); ++i) {
-                Object obj2 = obj1.arrayGet(i);
+        if (const Array *fieldsArray = obj1.getIfArray()) {
+            for (int i = 0; i < fieldsArray->getLength(); ++i) {
+                Object obj2 = fieldsArray->get(i);
                 if (obj2.isDict()) {
                     Object obj3 = obj2.dictLookup("DR");
                     if (obj3.isDict()) {
@@ -1771,8 +1773,7 @@ void PSOutputDev::setupResources(Dict *resDict)
 
     //----- recursively scan XObjects
     const Object xObjDictObj = resDict->lookup("XObject");
-    if (xObjDictObj.isDict()) {
-        const Dict *xObjDict = xObjDictObj.getDict();
+    if (const Dict *xObjDict = xObjDictObj.getIfDict()) {
         for (int i = 0; i < xObjDict->getLength(); ++i) {
 
             // avoid infinite recursion on XObjects
@@ -1810,8 +1811,7 @@ void PSOutputDev::setupResources(Dict *resDict)
 
     //----- recursively scan Patterns
     const Object patDictObj = resDict->lookup("Pattern");
-    if (patDictObj.isDict()) {
-        const Dict *patDict = patDictObj.getDict();
+    if (const Dict *patDict = patDictObj.getIfDict()) {
         inType3Char = true;
         for (int i = 0; i < patDict->getLength(); ++i) {
 
@@ -2034,17 +2034,69 @@ void PSOutputDev::setupFont(GfxFont *font, Dict *parentResDict)
     }
 }
 
-template<typename Function>
-struct ScopeGuard
+// Whitespace allowed around eexec (Type 1 spec 7.2); NUL and FF can start the ciphertext.
+static bool isEexecSpace(int c)
 {
-    Function lambda;
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
 
-    explicit ScopeGuard(Function &&f) : lambda(std::move(f)) { }
-    ~ScopeGuard() { lambda(); }
+static constexpr std::string_view currentfileEexec = "currentfile eexec";
 
-    ScopeGuard(const ScopeGuard &) = delete;
-    ScopeGuard &operator=(const ScopeGuard &) = delete;
-};
+// Whether a Type 1 font's cleartext, less trailing whitespace, ends with "currentfile eexec".
+static bool type1TextEndsWithEexec(std::string_view text)
+{
+    while (!text.empty() && isEexecSpace(text.back())) {
+        text.remove_suffix(1);
+    }
+    return text.ends_with(currentfileEexec);
+}
+
+// Position of the first "currentfile eexec" that isn't in a comment, or npos.
+static size_t type1FindEexec(std::string_view font)
+{
+    for (size_t pos = font.find(currentfileEexec); pos != std::string_view::npos; pos = font.find(currentfileEexec, pos + 1)) {
+        const size_t lineEnd = font.find_last_of("\r\n", pos);
+        const size_t lineStart = lineEnd == std::string_view::npos ? 0 : lineEnd + 1;
+        if (!font.substr(lineStart, pos - lineStart).contains('%')) {
+            return pos;
+        }
+    }
+    return std::string_view::npos;
+}
+
+// Length of the encrypted part starting at binStart: Length2 if the zeros trailer starts right
+// there, else up to the trailer, else to the end. Sets hasTrailer.
+static long type1EncryptedLength(std::string_view font, size_t binStart, long length2, bool *hasTrailer)
+{
+    *hasTrailer = true;
+    if (length2 > 0 && static_cast<size_t>(length2) <= font.size() - binStart && font[binStart + length2 - 1] != '0') {
+        size_t pos = binStart + length2;
+        while (pos < font.size() && isEexecSpace(font[pos])) {
+            ++pos;
+        }
+        if (font.substr(pos, 4) == "0000") {
+            return length2;
+        }
+    }
+    // the trailer starts at the first whitespace in the run of zeros and whitespace before cleartomark
+    size_t pos = font.rfind("cleartomark");
+    size_t trailerStart = std::string_view::npos;
+    while (pos != std::string_view::npos && pos > binStart && (font[pos - 1] == '0' || isEexecSpace(font[pos - 1]))) {
+        --pos;
+        if (isEexecSpace(font[pos])) {
+            trailerStart = pos;
+        }
+    }
+    if (trailerStart != std::string_view::npos) {
+        // the first line of zeros may follow the encrypted part without a newline
+        if (trailerStart - binStart > 64 && font.substr(trailerStart - 64, 64).find_first_not_of('0') == std::string_view::npos) {
+            trailerStart -= 64;
+        }
+        return static_cast<long>(trailerStart - binStart);
+    }
+    *hasTrailer = false;
+    return static_cast<long>(font.size() - binStart);
+}
 
 void PSOutputDev::setupEmbeddedType1Font(const Ref *id, const std::string &psName)
 {
@@ -2072,7 +2124,6 @@ void PSOutputDev::setupEmbeddedType1Font(const Ref *id, const std::string &psNam
 
     Stream *stream = strObj.getStream();
 
-    // TODO C++26 replace with std::scope_exit
     const ScopeGuard closeStreamOnReturnOrEndGuard { [stream] { stream->close(); } };
 
     if (!(dict = stream->getDict())) {
@@ -2100,7 +2151,8 @@ void PSOutputDev::setupEmbeddedType1Font(const Ref *id, const std::string &psNam
     embFontList.append(psName);
     embFontList.append("\n");
 
-    if (stream->getChar() == 0x80 && stream->getChar() == 1) {
+    const bool pfb = stream->getChar() == 0x80 && stream->getChar() == 1;
+    if (pfb) {
         // PFB format
         length1 = stream->getChar() | (stream->getChar() << 8) | (stream->getChar() << 16) | (stream->getChar() << 24);
     } else {
@@ -2110,8 +2162,35 @@ void PSOutputDev::setupEmbeddedType1Font(const Ref *id, const std::string &psNam
         }
     }
     // copy ASCII portion of font
+    std::string text;
     for (i = 0; i < length1 && (c = stream->getChar()) != EOF; ++i) {
-        writePSChar(c);
+        text.push_back(static_cast<char>(c));
+    }
+    if (!pfb && !type1TextEndsWithEexec(text)) {
+        // Length1 is wrong: find the end of the cleartext, and of the encrypted part, ourselves
+        const std::vector<unsigned char> buf = stream->toUnsignedChars();
+        const std::string_view font(reinterpret_cast<const char *>(buf.data()), buf.size());
+        if (const size_t pos = type1FindEexec(font); pos != std::string_view::npos) {
+            size_t binStart = pos + currentfileEexec.size();
+            while (binStart < font.size() && isEexecSpace(font[binStart])) {
+                ++binStart;
+            }
+            error(errSyntaxWarning, -1, "Embedded Type 1 font has Length1 {0:d}, but its cleartext ends at {1:d}", static_cast<int>(length1), static_cast<int>(binStart));
+            bool hasTrailer;
+            length2 = type1EncryptedLength(font, binStart, length2, &hasTrailer);
+            if (!hasTrailer) {
+                length3 = 0;
+            }
+            text.assign(font.substr(0, binStart));
+        }
+        if (!stream->rewind()) {
+            error(errSyntaxError, -1, "Failed rewind stream");
+            return;
+        }
+        for (size_t n = 0; n < text.size() && stream->getChar() != EOF; ++n) { }
+    }
+    for (const char ch : text) {
+        writePSChar(ch);
     }
 
     // figure out if encrypted portion is binary or ASCII
@@ -2684,9 +2763,8 @@ void PSOutputDev::setupImages(Dict *resDict)
     }
 
     //----- recursively scan XObjects
-    Object xObjDictObj = resDict->lookup("XObject");
-    if (xObjDictObj.isDict()) {
-        const Dict *xObjDict = xObjDictObj.getDict();
+    const Object xObjDictObj = resDict->lookup("XObject");
+    if (const Dict *xObjDict = xObjDictObj.getIfDict()) {
         for (int i = 0; i < xObjDict->getLength(); ++i) {
             const Object &xObjRef = xObjDict->getValNF(i);
             const Object xObj = xObjDict->getVal(i);
@@ -2904,9 +2982,8 @@ void PSOutputDev::setupForms(Dict *resDict)
         return;
     }
 
-    Object xObjDictObj = resDict->lookup("XObject");
-    if (xObjDictObj.isDict()) {
-        const Dict *xObjDict = xObjDictObj.getDict();
+    const Object xObjDictObj = resDict->lookup("XObject");
+    if (const Dict *xObjDict = xObjDictObj.getIfDict()) {
         for (int i = 0; i < xObjDict->getLength(); ++i) {
             const Object &xObjRef = xObjDict->getValNF(i);
             Object xObj = xObjDict->getVal(i);
@@ -2953,20 +3030,21 @@ void PSOutputDev::setupForm(Ref id, Object *strObj)
 
     // get bounding box
     Object bboxObj = dict->lookup("BBox");
-    if (!bboxObj.isArray()) {
+    const Array *bboxArray = bboxObj.getIfArray();
+    if (!bboxArray) {
         error(errSyntaxError, -1, "Bad form bounding box");
         return;
     }
     for (int i = 0; i < 4; ++i) {
-        Object obj1 = bboxObj.arrayGet(i);
+        Object obj1 = bboxArray->get(i);
         bbox[i] = obj1.getNum();
     }
 
     // get matrix
     Object matrixObj = dict->lookup("Matrix");
-    if (matrixObj.isArray()) {
+    if (const Array *matrixArray = matrixObj.getIfArray()) {
         for (int i = 0; i < 6; ++i) {
-            Object obj1 = matrixObj.arrayGet(i);
+            Object obj1 = matrixArray->get(i);
             m[i] = obj1.getNum();
         }
     } else {
@@ -2980,7 +3058,7 @@ void PSOutputDev::setupForm(Ref id, Object *strObj)
 
     // get resources
     Object resObj = dict->lookup("Resources");
-    resDict = resObj.isDict() ? resObj.getDict() : nullptr;
+    resDict = resObj.getIfDict();
 
     writePSFmt("/f_{0:d}_{1:d} {{\n", id.num, id.gen);
     writePS("q\n");
@@ -6688,22 +6766,24 @@ void PSOutputDev::opiBegin20(GfxState * /*state*/, const Dict &dict)
 
     obj1 = dict.lookup("Size");
     if (obj1.isArrayOfLength(2)) {
-        obj2 = obj1.arrayGet(0);
+        const Array *sizeArray = obj1.getArray();
+        obj2 = sizeArray->get(0);
         width = obj2.getNum();
-        obj2 = obj1.arrayGet(1);
+        obj2 = sizeArray->get(1);
         height = obj2.getNum();
         writePSFmt("%%ImageDimensions: {0:.6g} {1:.6g}\n", width, height);
     }
 
     obj1 = dict.lookup("CropRect");
     if (obj1.isArrayOfLength(4)) {
-        obj2 = obj1.arrayGet(0);
+        const Array *cropRectArray = obj1.getArray();
+        obj2 = cropRectArray->get(0);
         left = obj2.getNum();
-        obj2 = obj1.arrayGet(1);
+        obj2 = cropRectArray->get(1);
         top = obj2.getNum();
-        obj2 = obj1.arrayGet(2);
+        obj2 = cropRectArray->get(2);
         right = obj2.getNum();
-        obj2 = obj1.arrayGet(3);
+        obj2 = cropRectArray->get(3);
         bottom = obj2.getNum();
         writePSFmt("%%ImageCropRect: {0:.6g} {1:.6g} {2:.6g} {3:.6g}\n", left, top, right, bottom);
     }
@@ -6717,12 +6797,13 @@ void PSOutputDev::opiBegin20(GfxState * /*state*/, const Dict &dict)
     if (obj1.isName()) {
         writePSFmt("%%ImageInks: {0:s}\n", obj1.getName());
     } else if (obj1.isArrayOfLengthAtLeast(1)) {
-        obj2 = obj1.arrayGet(0);
+        const Array *inksArray = obj1.getArray();
+        obj2 = inksArray->get(0);
         if (obj2.isName()) {
-            writePSFmt("%%ImageInks: {0:s} {1:d}", obj2.getName(), (obj1.arrayGetLength() - 1) / 2);
-            for (int i = 1; i + 1 < obj1.arrayGetLength(); i += 2) {
-                Object obj3 = obj1.arrayGet(i);
-                Object obj4 = obj1.arrayGet(i + 1);
+            writePSFmt("%%ImageInks: {0:s} {1:d}", obj2.getName(), (inksArray->getLength() - 1) / 2);
+            for (int i = 1; i + 1 < inksArray->getLength(); i += 2) {
+                Object obj3 = inksArray->get(i);
+                Object obj4 = inksArray->get(i + 1);
                 if (obj3.isString() && obj4.isNum()) {
                     writePS(" ");
                     writePSString(obj3.getString());
@@ -6739,9 +6820,10 @@ void PSOutputDev::opiBegin20(GfxState * /*state*/, const Dict &dict)
 
     obj1 = dict.lookup("IncludedImageDimensions");
     if (obj1.isArrayOfLength(2)) {
-        obj2 = obj1.arrayGet(0);
+        const Array *dimensionsArray = obj1.getArray();
+        obj2 = dimensionsArray->get(0);
         w = obj2.getInt();
-        obj2 = obj1.arrayGet(1);
+        obj2 = dimensionsArray->get(1);
         h = obj2.getInt();
         writePSFmt("%%IncludedImageDimensions: {0:d} {1:d}\n", w, h);
     }
@@ -6775,28 +6857,30 @@ void PSOutputDev::opiBegin13(GfxState *state, const Dict &dict)
 
     obj1 = dict.lookup("CropRect");
     if (obj1.isArrayOfLength(4)) {
-        obj2 = obj1.arrayGet(0);
+        const Array *cropRectArray = obj1.getArray();
+        obj2 = cropRectArray->get(0);
         left = obj2.getInt();
-        obj2 = obj1.arrayGet(1);
+        obj2 = cropRectArray->get(1);
         top = obj2.getInt();
-        obj2 = obj1.arrayGet(2);
+        obj2 = cropRectArray->get(2);
         right = obj2.getInt();
-        obj2 = obj1.arrayGet(3);
+        obj2 = cropRectArray->get(3);
         bottom = obj2.getInt();
         writePSFmt("%ALDImageCropRect: {0:d} {1:d} {2:d} {3:d}\n", left, top, right, bottom);
     }
 
     obj1 = dict.lookup("Color");
     if (obj1.isArrayOfLength(5)) {
-        obj2 = obj1.arrayGet(0);
+        const Array *colorArray = obj1.getArray();
+        obj2 = colorArray->get(0);
         c = obj2.getNum();
-        obj2 = obj1.arrayGet(1);
+        obj2 = colorArray->get(1);
         m = obj2.getNum();
-        obj2 = obj1.arrayGet(2);
+        obj2 = colorArray->get(2);
         y = obj2.getNum();
-        obj2 = obj1.arrayGet(3);
+        obj2 = colorArray->get(3);
         k = obj2.getNum();
-        obj2 = obj1.arrayGet(4);
+        obj2 = colorArray->get(4);
         if (obj2.isString()) {
             writePSFmt("%ALDImageColor: {0:.4g} {1:.4g} {2:.4g} {3:.4g} ", c, m, y, k);
             writePSString(obj2.getString());
@@ -6813,27 +6897,27 @@ void PSOutputDev::opiBegin13(GfxState *state, const Dict &dict)
     //~ need to handle multiple lines
 
     obj1 = dict.lookup("CropFixed");
-    if (obj1.isArray()) {
-        obj2 = obj1.arrayGet(0);
+    if (const Array *cropFixedArray = obj1.getIfArray()) {
+        obj2 = cropFixedArray->get(0);
         ulx = obj2.getNum();
-        obj2 = obj1.arrayGet(1);
+        obj2 = cropFixedArray->get(1);
         uly = obj2.getNum();
-        obj2 = obj1.arrayGet(2);
+        obj2 = cropFixedArray->get(2);
         lrx = obj2.getNum();
-        obj2 = obj1.arrayGet(3);
+        obj2 = cropFixedArray->get(3);
         lry = obj2.getNum();
         writePSFmt("%ALDImageCropFixed: {0:.6g} {1:.6g} {2:.6g} {3:.6g}\n", ulx, uly, lrx, lry);
     }
 
     obj1 = dict.lookup("GrayMap");
-    if (obj1.isArray()) {
+    if (const Array *grayMapArray = obj1.getIfArray()) {
         writePS("%ALDImageGrayMap:");
-        for (i = 0; i < obj1.arrayGetLength(); i += 16) {
+        for (i = 0; i < grayMapArray->getLength(); i += 16) {
             if (i > 0) {
                 writePS("\n%%+");
             }
-            for (j = 0; j < 16 && i + j < obj1.arrayGetLength(); ++j) {
-                obj2 = obj1.arrayGet(i + j);
+            for (j = 0; j < 16 && i + j < grayMapArray->getLength(); ++j) {
+                obj2 = grayMapArray->get(i + j);
                 writePSFmt(" {0:d}", obj2.getInt());
             }
         }
@@ -6847,9 +6931,10 @@ void PSOutputDev::opiBegin13(GfxState *state, const Dict &dict)
 
     obj1 = dict.lookup("ImageType");
     if (obj1.isArrayOfLength(2)) {
-        obj2 = obj1.arrayGet(0);
+        const Array *imageTypeArray = obj1.getArray();
+        obj2 = imageTypeArray->get(0);
         samples = obj2.getInt();
-        obj2 = obj1.arrayGet(1);
+        obj2 = imageTypeArray->get(1);
         bits = obj2.getInt();
         writePSFmt("%ALDImageType: {0:d} {1:d}\n", samples, bits);
     }
@@ -6861,21 +6946,22 @@ void PSOutputDev::opiBegin13(GfxState *state, const Dict &dict)
 
     obj1 = dict.lookup("Position");
     if (obj1.isArrayOfLength(8)) {
-        obj2 = obj1.arrayGet(0);
+        const Array *positionArray = obj1.getArray();
+        obj2 = positionArray->get(0);
         llx = obj2.getNum();
-        obj2 = obj1.arrayGet(1);
+        obj2 = positionArray->get(1);
         lly = obj2.getNum();
-        obj2 = obj1.arrayGet(2);
+        obj2 = positionArray->get(2);
         ulx = obj2.getNum();
-        obj2 = obj1.arrayGet(3);
+        obj2 = positionArray->get(3);
         uly = obj2.getNum();
-        obj2 = obj1.arrayGet(4);
+        obj2 = positionArray->get(4);
         urx = obj2.getNum();
-        obj2 = obj1.arrayGet(5);
+        obj2 = positionArray->get(5);
         ury = obj2.getNum();
-        obj2 = obj1.arrayGet(6);
+        obj2 = positionArray->get(6);
         lrx = obj2.getNum();
-        obj2 = obj1.arrayGet(7);
+        obj2 = positionArray->get(7);
         lry = obj2.getNum();
         opiTransform(state, llx, lly, &tllx, &tlly);
         opiTransform(state, ulx, uly, &tulx, &tuly);
@@ -6886,18 +6972,20 @@ void PSOutputDev::opiBegin13(GfxState *state, const Dict &dict)
 
     obj1 = dict.lookup("Resolution");
     if (obj1.isArrayOfLength(2)) {
-        obj2 = obj1.arrayGet(0);
+        const Array *resolutionArray = obj1.getArray();
+        obj2 = resolutionArray->get(0);
         horiz = obj2.getNum();
-        obj2 = obj1.arrayGet(1);
+        obj2 = resolutionArray->get(1);
         vert = obj2.getNum();
         writePSFmt("%ALDImageResoution: {0:.6g} {1:.6g}\n", horiz, vert);
     }
 
     obj1 = dict.lookup("Size");
     if (obj1.isArrayOfLength(2)) {
-        obj2 = obj1.arrayGet(0);
+        const Array *sizeArray = obj1.getArray();
+        obj2 = sizeArray->get(0);
         width = obj2.getInt();
-        obj2 = obj1.arrayGet(1);
+        obj2 = sizeArray->get(1);
         height = obj2.getInt();
         writePSFmt("%ALDImageDimensions: {0:d} {1:d}\n", width, height);
     }

@@ -508,8 +508,7 @@ bool OutlineItem::setPageDest(int i)
     }
 
     obj1 = dict.dictLookup("Dest");
-    if (obj1.isArray()) {
-        Array *array = obj1.getArray();
+    if (Array *array = obj1.getIfArray()) {
         const int arrayLength = array->getLength();
         for (int index = 0; index < arrayLength; index++) {
             array->remove(0);

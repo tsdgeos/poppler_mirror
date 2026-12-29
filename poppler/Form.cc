@@ -236,8 +236,7 @@ FormWidgetButton::FormWidgetButton(PDFDoc *docA, Object *dictObj, unsigned num, 
     Object obj1 = obj.dictLookup("AP");
     if (obj1.isDict()) {
         Object obj2 = obj1.dictLookup("N");
-        if (obj2.isDict()) {
-            Dict *dictN = obj2.getDict();
+        if (Dict *dictN = obj2.getIfDict()) {
             for (int i = 0; i < dictN->getLength(); i++) {
                 const std::string &key = dictN->getKey(i);
                 if (key != "Off") {
@@ -999,11 +998,11 @@ FormField::FormField(PDFDoc *docA, Object &&aobj, const Ref aref, FormField *par
 
     // childs
     Object obj1 = dict->lookup("Kids");
-    if (obj1.isArray()) {
+    if (const Array *kidsArray = obj1.getIfArray()) {
         // Load children
-        for (int i = 0; i < obj1.arrayGetLength(); i++) {
+        for (int i = 0; i < kidsArray->getLength(); i++) {
             Ref childRef;
-            Object childObj = obj1.getArray()->get(i, &childRef);
+            Object childObj = kidsArray->get(i, &childRef);
             if (childRef == Ref::INVALID()) {
                 error(errSyntaxError, -1, "Invalid form field renference");
                 continue;
@@ -1875,27 +1874,27 @@ FormFieldChoice::FormFieldChoice(PDFDoc *docA, Object &&aobj, const Ref refA, Fo
     }
 
     obj1 = Form::fieldLookup(dict, "Opt");
-    if (obj1.isArray()) {
-        numChoices = obj1.arrayGetLength();
+    if (const Array *optionsArray = obj1.getIfArray()) {
+        numChoices = optionsArray->getLength();
         choices.resize(numChoices);
 
         for (int i = 0; i < numChoices; i++) {
-            Object obj2 = obj1.arrayGet(i);
+            Object obj2 = optionsArray->get(i);
             if (obj2.isString()) {
                 choices[i].optionName = obj2.takeString();
-            } else if (obj2.isArray()) { // [Export_value, Displayed_text]
-                if (obj2.arrayGetLength() < 2) {
+            } else if (const Array *optionArray = obj2.getIfArray()) { // [Export_value, Displayed_text]
+                if (optionArray->getLength() < 2) {
                     error(errSyntaxError, -1, "FormWidgetChoice:: invalid Opt entry -- array's length < 2");
                     continue;
                 }
-                Object obj3 = obj2.arrayGet(0);
+                Object obj3 = optionArray->get(0);
                 if (obj3.isString()) {
                     choices[i].exportVal = obj3.takeString();
                 } else {
                     error(errSyntaxError, -1, "FormWidgetChoice:: invalid Opt entry -- exported value not a string");
                 }
 
-                obj3 = obj2.arrayGet(1);
+                obj3 = optionArray->get(1);
                 if (obj3.isString()) {
                     choices[i].optionName = obj3.takeString();
                 } else {
@@ -1913,9 +1912,9 @@ FormFieldChoice::FormFieldChoice(PDFDoc *docA, Object &&aobj, const Ref refA, Fo
     // Note: PDF specs say that /V has precedence over /I, but acroread seems to
     // do the opposite. We do the same.
     obj1 = Form::fieldLookup(dict, "I");
-    if (obj1.isArray()) {
-        for (int i = 0; i < obj1.arrayGetLength(); i++) {
-            Object obj2 = obj1.arrayGet(i);
+    if (const Array *indicesArray = obj1.getIfArray()) {
+        for (int i = 0; i < indicesArray->getLength(); i++) {
+            Object obj2 = indicesArray->get(i);
             if (obj2.isInt() && obj2.getInt() >= 0 && obj2.getInt() < numChoices) {
                 choices[obj2.getInt()].selected = true;
             }
@@ -1971,11 +1970,11 @@ void FormFieldChoice::fillChoices(FillValueType fillType)
             if (fillType == fillValue && !optionFound && edit) {
                 editedChoice = obj1.takeString();
             }
-        } else if (obj1.isArray()) {
+        } else if (const Array *valuesArray = obj1.getIfArray()) {
             const size_t numChoices = choices.size();
             for (size_t i = 0; i < numChoices; i++) {
-                for (int j = 0; j < obj1.arrayGetLength(); j++) {
-                    const Object obj2 = obj1.arrayGet(j);
+                for (int j = 0; j < valuesArray->getLength(); j++) {
+                    const Object obj2 = valuesArray->get(j);
                     if (!obj2.isString()) {
                         error(errSyntaxError, -1, "FormWidgetChoice:: {0:s} array contains a non string object", key);
                         continue;
@@ -2388,7 +2387,8 @@ SignatureInfo *FormFieldSignature::validateSignatureAsync(bool doVerifyCert, boo
         return signature_info;
     }
 
-    if (!byte_range.isArray()) {
+    const Array *byteRangeArray = byte_range.getIfArray();
+    if (!byteRangeArray) {
         error(errSyntaxError, 0, "Invalid or missing ByteRange array");
         if (doneCallback) {
             doneCallback();
@@ -2396,7 +2396,7 @@ SignatureInfo *FormFieldSignature::validateSignatureAsync(bool doVerifyCert, boo
         return signature_info;
     }
 
-    int arrayLen = byte_range.arrayGetLength();
+    int arrayLen = byteRangeArray->getLength();
     if (arrayLen < 2) {
         error(errSyntaxError, 0, "Too few elements in ByteRange array");
         if (doneCallback) {
@@ -2424,8 +2424,8 @@ SignatureInfo *FormFieldSignature::validateSignatureAsync(bool doVerifyCert, boo
 
     Goffset fileLength = doc->getBaseStream()->getLength();
     for (int i = 0; i < arrayLen / 2; i++) {
-        Object offsetObj = byte_range.arrayGet(i * 2);
-        Object lenObj = byte_range.arrayGet(i * 2 + 1);
+        Object offsetObj = byteRangeArray->get(i * 2);
+        Object lenObj = byteRangeArray->get(i * 2 + 1);
 
         if (!offsetObj.isIntOrInt64() || !lenObj.isIntOrInt64()) {
             error(errSyntaxError, 0, "Illegal values in ByteRange array");
@@ -2493,11 +2493,11 @@ CertificateValidationStatus FormFieldSignature::validateSignatureResult()
 std::vector<Goffset> FormFieldSignature::getSignedRangeBounds() const
 {
     std::vector<Goffset> range_vec;
-    if (byte_range.isArray()) {
-        if (byte_range.arrayGetLength() == 4) {
+    if (const Array *byteRangeArray = byte_range.getIfArray()) {
+        if (byteRangeArray->getLength() == 4) {
             for (int i = 0; i < 2; ++i) {
-                const Object offsetObj(byte_range.arrayGet(2 * i));
-                const Object lenObj(byte_range.arrayGet(2 * i + 1));
+                const Object offsetObj(byteRangeArray->get(2 * i));
+                const Object lenObj(byteRangeArray->get(2 * i + 1));
                 if (offsetObj.isIntOrInt64() && lenObj.isIntOrInt64()) {
                     const Goffset offset = offsetObj.getIntOrInt64();
                     const Goffset len = lenObj.getIntOrInt64();
@@ -2601,8 +2601,7 @@ Form::Form(PDFDoc *docA) : doc(docA)
     }
 
     obj1 = acroForm->dictLookup("Fields");
-    if (obj1.isArray()) {
-        Array *array = obj1.getArray();
+    if (const Array *array = obj1.getIfArray()) {
         RefRecursionChecker alreadyReadRefs;
         for (int i = 0; i < array->getLength(); i++) {
             Object obj2 = array->get(i);
@@ -2629,8 +2628,7 @@ Form::Form(PDFDoc *docA) : doc(docA)
     }
 
     obj1 = acroForm->dictLookup("CO");
-    if (obj1.isArray()) {
-        Array *array = obj1.getArray();
+    if (const Array *array = obj1.getIfArray()) {
         calculateOrder.reserve(array->getLength());
         for (int i = 0; i < array->getLength(); i++) {
             const Object &oref = array->getNF(i);

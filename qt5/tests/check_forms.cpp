@@ -202,6 +202,8 @@ void TestForms::testSetPrintable()
         field->setPrintable(false);
         QCOMPARE(field->isPrintable(), false);
     }
+
+    qDeleteAll(forms);
 }
 
 void TestForms::testSetAppearanceText()
@@ -242,6 +244,8 @@ void TestForms::testSetAppearanceText()
     }
 
     QCOMPARE(nTextForms, 5);
+
+    qDeleteAll(forms);
 }
 
 void TestForms::testUnicodeFieldAttributes()
@@ -258,6 +262,8 @@ void TestForms::testUnicodeFieldAttributes()
 
     QCOMPARE(field->name(), QStringLiteral("Tex"));
     QCOMPARE(field->uiName(), QStringLiteral("Texto de ayuda"));
+
+    qDeleteAll(forms);
 }
 
 QTEST_GUILESS_MAIN(TestForms)

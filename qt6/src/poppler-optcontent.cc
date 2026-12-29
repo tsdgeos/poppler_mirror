@@ -41,7 +41,7 @@
 #include "poppler/Link.h"
 
 namespace Poppler {
-RadioButtonGroup::RadioButtonGroup(OptContentModelPrivate *ocModel, Array *rbarray)
+RadioButtonGroup::RadioButtonGroup(OptContentModelPrivate *ocModel, const Array *rbarray)
 {
     itemsInGroup.reserve(rbarray->getLength());
     for (int i = 0; i < rbarray->getLength(); ++i) {
@@ -225,11 +225,11 @@ void OptContentModelPrivate::parseRBGroupsArray(const Array *rBGroupArray)
     // This is an array of array(s)
     for (int i = 0; i < rBGroupArray->getLength(); ++i) {
         Object rbObj = rBGroupArray->get(i);
-        if (!rbObj.isArray()) {
+        const Array *rbarray = rbObj.getIfArray();
+        if (!rbarray) {
             qDebug() << "expected inner array, got:" << rbObj.getType();
             return;
         }
-        Array *rbarray = rbObj.getArray();
         auto *rbg = new RadioButtonGroup(this, rbarray);
         m_rbgroups.append(rbg);
     }

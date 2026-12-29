@@ -45,7 +45,7 @@ class JBIG2MMRDecoder;
 
 //------------------------------------------------------------------------
 
-class JBIG2Stream : public OwnedFilterStream
+class POPPLER_PRIVATE_EXPORT JBIG2Stream : public OwnedFilterStream
 {
 public:
     JBIG2Stream(std::unique_ptr<Stream> strA, Object &&globalsStreamA, Object *globalsStreamRefA);

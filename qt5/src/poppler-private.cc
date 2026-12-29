@@ -13,6 +13,7 @@
  * Copyright (C) 2021 Mahmoud Khalil <mahmoudkhalil11@gmail.com>
  * Copyright (C) 2023 Shivodit Gill <shivodit.gill@gmail.com>
  * Copyright (C) 2024,-2026 g10 Code GmbH, Author: Sune Stolborg Vuorela <sune@vuorela.dk>
+ * Copyright (C) 2026 Xueyuan Jiang <alexxyjiang@gmail.com>
  * Inspired on code by
  * Copyright (C) 2004 by Albert Astals Cid <tsdgeos@terra.es>
  * Copyright (C) 2004 by Enrico Ros <eros.kde@email.it>
@@ -73,6 +74,11 @@ void setDebugErrorFunction(PopplerDebugFunc function, const QVariant &closure)
 {
     Debug::debugFunction = function ? function : Debug::qDebugDebugFunction;
     Debug::debugClosure = closure;
+}
+
+bool setDataDir(const QString &dataDir)
+{
+    return GlobalParamsIniter::setCustomDataDir(dataDir.toStdString());
 }
 
 void qt5ErrorFunction(ErrorCategory /*category*/, Goffset pos, const char *msg)

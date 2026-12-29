@@ -785,8 +785,9 @@ bool PDFDoc::getID(GooString *permanent_id, GooString *update_id) const
     Object obj = xref->getTrailerDict()->dictLookup("ID");
 
     if (obj.isArrayOfLength(2)) {
+        const Array *idArray = obj.getArray();
         if (permanent_id) {
-            Object obj2 = obj.arrayGet(0);
+            Object obj2 = idArray->get(0);
             if (obj2.isString()) {
                 if (!get_id(obj2.getString(), permanent_id)) {
                     return false;
@@ -798,7 +799,7 @@ bool PDFDoc::getID(GooString *permanent_id, GooString *update_id) const
         }
 
         if (update_id) {
-            Object obj2 = obj.arrayGet(1);
+            Object obj2 = idArray->get(1);
             if (obj2.isString()) {
                 if (!get_id(obj2.getString(), update_id)) {
                     return false;
@@ -878,8 +879,7 @@ int PDFDoc::savePageAs(const std::string &name, int pageNo)
 
     // get and mark info dict
     Object infoObj = getXRef()->getDocInfo();
-    if (infoObj.isDict()) {
-        Dict *infoDict = infoObj.getDict();
+    if (Dict *infoDict = infoObj.getIfDict()) {
         markPageObjects(infoDict, yRef.get(), countRef.get(), 0, refPage->num, rootNum + 2);
         if (trailerObj->isDict()) {
             Dict *trailerDict = trailerObj->getDict();
@@ -1443,9 +1443,9 @@ void PDFDoc::writeObject(Object *obj, OutStream *outStr, XRef *xRef, unsigned in
             if (stream->getKind() == strWeird && fileKey) {
                 Object filter = stream->getDict()->lookup("Filter");
                 if (!filter.isName("Crypt")) {
-                    if (filter.isArray()) {
-                        for (int i = 0; i < filter.arrayGetLength(); i++) {
-                            Object filterEle = filter.arrayGet(i);
+                    if (const Array *filtersArray = filter.getIfArray()) {
+                        for (int i = 0; i < filtersArray->getLength(); i++) {
+                            Object filterEle = filtersArray->get(i);
                             if (filterEle.isName("Crypt")) {
                                 removeFilter = false;
                                 break;
@@ -1601,16 +1601,16 @@ Object PDFDoc::createTrailerDict(int uxrefSize, bool incrUpdate, Goffset startxR
     if (incrUpdate || hasEncrypt) {
         // only update the second part of the array
         Object obj4 = xRef->getTrailerDict()->getDict()->lookup("ID");
-        if (!obj4.isArray()) {
+        if (obj4.isArray()) {
+            auto array = std::make_unique<Array>(xRef);
+            // Get the first part of the ID
+            array->add(obj4.getArray()->get(0));
+            array->add(Object(std::string(reinterpret_cast<const char *>(digest), 16)));
+            trailerDict->set("ID", Object(std::move(array)));
+        } else {
             if (hasEncrypt) {
                 error(errSyntaxWarning, -1, "PDFDoc::createTrailerDict original file's ID entry isn't an array. Trying to continue");
             }
-        } else {
-            auto array = std::make_unique<Array>(xRef);
-            // Get the first part of the ID
-            array->add(obj4.arrayGet(0));
-            array->add(Object(std::string(reinterpret_cast<const char *>(digest), 16)));
-            trailerDict->set("ID", Object(std::move(array)));
         }
     } else {
         // new file => same values for the two identifiers
@@ -1856,12 +1856,10 @@ bool PDFDoc::markAnnotations(Object *annotsObj, XRef *xRef, XRef *countRef, unsi
 {
     bool modified = false;
     Object annots = annotsObj->fetch(getXRef());
-    if (annots.isArray()) {
-        Array *array = annots.getArray();
+    if (Array *array = annots.getIfArray()) {
         for (int i = array->getLength() - 1; i >= 0; i--) {
             Object obj1 = array->get(i);
-            if (obj1.isDict()) {
-                Dict *dict = obj1.getDict();
+            if (Dict *dict = obj1.getIfDict()) {
                 Object type = dict->lookup("Type");
                 if (type.isNull()) {
                     Object subType = dict->lookup("SubType");
@@ -1888,8 +1886,7 @@ bool PDFDoc::markAnnotations(Object *annotsObj, XRef *xRef, XRef *countRef, unsi
                             continue;
                         } else {
                             Object page = getXRef()->fetch(obj2.getRef());
-                            if (page.isDict()) {
-                                Dict *pageDict = page.getDict();
+                            if (Dict *pageDict = page.getIfDict()) {
                                 Object pagetype = pageDict->lookup("Type");
                                 if (!pagetype.isName() || (pagetype.getNameString() != "Page")) {
                                     continue;
@@ -1948,8 +1945,7 @@ void PDFDoc::markAcroForm(Object *afObj, XRef *xRef, XRef *countRef, unsigned in
 {
     bool modified = false;
     Object acroform = afObj->fetch(getXRef());
-    if (acroform.isDict()) {
-        Dict *dict = acroform.getDict();
+    if (Dict *dict = acroform.getIfDict()) {
         for (int i = 0; i < dict->getLength(); i++) {
             if (dict->getKey(i) == "Fields") {
                 Object fields = dict->getValNF(i).copy();

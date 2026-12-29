@@ -35,6 +35,7 @@
  * Copyright (C) 2025 Stefan Brüns <stefan.bruens@rwth-aachen.de>
  * Copyright (C) 2026 Sune Stolborg Vuorela <sune@vuorela.dk>, work sponsored by the Direction Interministérielle du Numérique
  * Copyright (C) 2026 懒羊羊 <yangyanglan718@gmail.com>
+ * Copyright (C) 2026 Xueyuan Jiang <alexxyjiang@gmail.com>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -114,6 +115,23 @@ using PopplerDebugFunc = void (*)(const QString & /*message*/, const QVariant & 
     \since 0.16
 */
 POPPLER_QT5_EXPORT void setDebugErrorFunction(PopplerDebugFunc debugFunction, const QVariant &closure);
+
+/**
+    Set a custom directory containing Poppler encoding data.
+
+    Call this before creating any documents or otherwise initializing Poppler
+    global parameters. If the global parameters are already in use, the
+    directory is not changed.
+
+    An empty path restores the default data directory for subsequent
+    initialization. The directory is not checked for existence.
+
+    \param dataDir the directory containing cMap, cidToUnicode and other encoding data
+    \return true if the directory was set, false if global parameters are in use
+
+    \since 27.01
+*/
+POPPLER_QT5_EXPORT bool setDataDir(const QString &dataDir);
 
 /**
  * The various types of error strings.

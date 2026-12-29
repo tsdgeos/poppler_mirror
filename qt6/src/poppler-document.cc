@@ -429,11 +429,10 @@ QStringList Document::infoKeys() const
         return QStringList();
     }
     Object info = xref->getDocInfo();
-    if (!info.isDict()) {
+    Dict *infoDict = info.getIfDict();
+    if (!infoDict) {
         return QStringList();
     }
-
-    Dict *infoDict = info.getDict();
     // somehow iterate over keys in infoDict
     keys.reserve(infoDict->getLength());
     for (int i = 0; i < infoDict->getLength(); ++i) {
